@@ -1,2 +1,5 @@
 // Every test file is imported here; each task appends its own.
 import './runner.test.js';
+import './money.test.js';
+import './dates.test.js';
+import './ids.test.js';

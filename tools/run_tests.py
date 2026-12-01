@@ -39,8 +39,26 @@ class ResultHandler(Handler):
 
 
 def check_assets():
-    """Static checks on the app shell (empty until app/sw.js exists)."""
-    return []
+    """Every file of app/ must be precached by sw.js, and both version numbers must match."""
+    import re
+    app = ROOT / 'app'
+    sw = app / 'sw.js'
+    if not sw.exists():
+        return []
+    text = sw.read_text(encoding='utf-8')
+    problems = []
+    block = re.search(r'const ASSETS = \[(.*?)\];', text, re.S)
+    listed = set(re.findall(r"'([^']+)'", block.group(1))) if block else set()
+    files = {p.relative_to(app).as_posix() for p in app.rglob('*') if p.is_file() and p.name != 'sw.js'}
+    for missing in sorted(files - listed):
+        problems.append(f'{missing} absent de ASSETS dans sw.js')
+    for extra in sorted(listed - files - {'./'}):
+        problems.append(f'{extra} listé dans sw.js mais introuvable')
+    sw_version = re.search(r"const VERSION = '([^']+)'", text)
+    app_version = re.search(r"APP_VERSION = '([^']+)'", (app / 'js' / 'version.js').read_text(encoding='utf-8'))
+    if not sw_version or not app_version or sw_version.group(1) != app_version.group(1):
+        problems.append('VERSION de sw.js différente de APP_VERSION')
+    return problems
 
 
 def run_page(page, timeout=TIMEOUT_S):

@@ -67,6 +67,15 @@ export function topCategories(transactions, kind, categoriesById, today, n = 8, 
     .map(([id]) => id);
 }
 
+// First month with something to show: the earliest account start date or operation date.
+export function firstTrackedMonth(accounts, transactions) {
+  let first = null;
+  for (const d of [...accounts.map((a) => a.startDate), ...transactions.map((t) => t.date)]) {
+    if (d && (!first || d < first)) first = d;
+  }
+  return first ? first.slice(0, 7) : null;
+}
+
 export function lastEntryDate(transactions) {
   let last = null;
   for (const t of transactions) {

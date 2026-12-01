@@ -1,7 +1,7 @@
 import { test, assertEqual, assertDeepEqual } from './runner.js';
 import { fixtureAccounts, fixtureCategories, fixtureTransactions, expense, byId } from './fixtures.js';
 import {
-  expenseByCategory, categoryAverage, monthlySeries, balanceSeries, topCategories, lastEntryDate,
+  expenseByCategory, categoryAverage, monthlySeries, balanceSeries, topCategories, lastEntryDate, firstTrackedMonth,
 } from '../app/js/logic/stats.js';
 
 test('stats: expenses by category for a month, largest first', () => {
@@ -51,6 +51,12 @@ test('stats: top categories by recent use, ties broken by most recent', () => {
   assertDeepEqual(topCategories(usage, 'income', cats, '2026-12-01'), []);
   const archived = byId(fixtureCategories().map((c) => (c.id === 'fuel' ? { ...c, archived: true } : c)));
   assertDeepEqual(topCategories(usage, 'expense', archived, '2026-12-01', 2), ['food', 'fees']);
+});
+
+test('stats: firstTrackedMonth is the earliest account start or operation', () => {
+  assertEqual(firstTrackedMonth(fixtureAccounts(), fixtureTransactions()), '2026-11');
+  assertEqual(firstTrackedMonth(fixtureAccounts(), [expense('old', 'food', 1, '2026-08-31')]), '2026-08');
+  assertEqual(firstTrackedMonth([], []), null);
 });
 
 test('stats: last entry date comes from creation time', () => {

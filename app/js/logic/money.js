@@ -19,6 +19,16 @@ export function formatMoney(n) {
   return `${formatAmount(n)}${NBSP}FCFA`;
 }
 
+// Short form for chart axes: 950, 450 k, 1,3 M.
+export function compactAmount(n) {
+  const v = Math.round(Number(n) || 0);
+  const a = Math.abs(v);
+  const sign = v < 0 ? '-' : '';
+  if (a >= 1e6) return `${sign}${(a / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '')}${NBSP}M`;
+  if (a >= 1000) return `${sign}${Math.round(a / 1000)}${NBSP}k`;
+  return `${sign}${a}`;
+}
+
 export function parseAmount(s) {
   const compact = String(s ?? '').replace(/[   ]/g, '');
   if (!/^\d+$/.test(compact)) return null;

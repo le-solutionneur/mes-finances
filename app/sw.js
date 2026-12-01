@@ -47,6 +47,8 @@ const ASSETS = [
   'js/ui/views/recurring.js',
   'js/ui/views/goals.js',
   'js/ui/views/debts.js',
+  'js/ui/charts.js',
+  'js/ui/views/stats.js',
 ];
 
 self.addEventListener('install', (event) => {

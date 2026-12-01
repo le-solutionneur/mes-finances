@@ -360,14 +360,28 @@ body.no-tabbar #tabbar { display: none; }
 .fatal .big-emoji { font-size: 48px; }
 
 /* ---- Charts --------------------------------------------------------------- */
-.chart svg { width: 100%; height: auto; display: block; overflow: visible; }
-.chart .axis { fill: var(--muted); font-size: 11px; }
+/* Series colours: validated categorical slots 1–2 (blue, orange), stepped per mode. */
+:root { --series-1: #2a78d6; --series-2: #eb6834; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --series-1: #3987e5; --series-2: #d95926; } }
+:root[data-theme="dark"] { --series-1: #3987e5; --series-2: #d95926; }
+.chart svg { width: 100%; height: auto; display: block; overflow: visible; touch-action: pan-y; }
+.chart .axis { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 .chart .grid { stroke: var(--border); stroke-width: 1; }
-.chart .caption { min-height: 22px; font-size: 14px; color: var(--muted); text-align: center; margin-top: 6px; }
+.chart .band { fill: var(--surface-2); }
+.chart .cross { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.chart .hit { cursor: pointer; }
+.chart .caption { min-height: 22px; font-size: 14px; color: var(--text); text-align: center; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.chart-table { margin-top: 8px; font-size: 13px; }
+.chart-table summary { color: var(--muted); cursor: pointer; min-height: 36px; display: flex; align-items: center; }
+.chart-table table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.chart-table th, .chart-table td { padding: 4px 6px; border-bottom: 1px solid var(--border); text-align: right; }
+.chart-table th[scope="row"], .chart-table thead th:first-child { text-align: left; font-weight: 600; }
 .hbars .row { padding: 6px 0; }
 .hbars .row-head { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; margin-bottom: 4px; }
+.hbars .row-head .lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hbars .row-head .num { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .hbars .track { height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
-.hbars .bar { height: 100%; border-radius: 999px; }
+.hbars .bar { height: 100%; border-radius: 0 4px 4px 0; background: var(--series-1); }
 .legend { display: flex; gap: 14px; font-size: 13px; color: var(--muted); justify-content: center; margin-top: 6px; }
 .legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
 

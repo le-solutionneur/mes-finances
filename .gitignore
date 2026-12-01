@@ -2,3 +2,7 @@ __pycache__/
 *.pyc
 tests/out/
 .superpowers/
+node_modules/
+dist/
+dev-dist/
+*.local

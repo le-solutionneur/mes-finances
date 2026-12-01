@@ -3,6 +3,7 @@ import { AmountDisplay, Button, Chips, EmptyState, ErrorText, Keypad, Segmented,
 import { Sheet, useOverlay } from '@/shared/components/ui/overlays';
 import { AmountInput, DateInput, Group, TextInput } from '@/shared/components/form';
 import type { FinanceData } from '@/shared/lib/finance';
+import { useSubmit } from '@/shared/hooks/useSubmit';
 import { useEntryForm, type EntryOptions } from '../hooks/useEntryForm';
 
 const TYPES = [{ value: 'expense' as const, label: 'Dépense' }, { value: 'income' as const, label: 'Entrée' }, { value: 'transfer' as const, label: 'Transfert' }];
@@ -12,13 +13,15 @@ export function EntrySheet({ data, options, onClose }: { data: FinanceData; opti
   const { toast, confirm } = useOverlay();
   const editing = !!e.editing;
 
-  const save = async () => {
+  // Guarded until the sheet is gone: a second tap on « Valider » can never save the same operation twice.
+  const save = useSubmit(async () => {
     const tx = await e.save();
-    if (!tx) return;
+    if (!tx) return false;
     onClose();
     if (editing) toast('Opération modifiée.');
     else toast('Enregistré.', { actionLabel: 'Annuler', onAction: () => { e.undo(tx.id); } });
-  };
+    return true;
+  });
 
   // A physical keyboard drives the keypad too (PC).
   useEffect(() => {

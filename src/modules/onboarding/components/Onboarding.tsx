@@ -9,7 +9,7 @@ import { useOnboarding } from '../hooks/useOnboarding';
 
 export function Onboarding() {
   const data = useData();
-  const o = useOnboarding(data.accounts.length);
+  const o = useOnboarding();
 
   if (o.step === 0) {
     return (

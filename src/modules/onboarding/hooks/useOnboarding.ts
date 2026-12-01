@@ -1,35 +1,24 @@
 // First launch (spec §5.1): welcome → accounts with their current balance → categories → home.
 import { useState } from 'react';
 import { useAction } from '@/shared/hooks/useAction';
+import { useSubmit } from '@/shared/hooks/useSubmit';
 import { isValidISODate, today as todayFn } from '@/shared/lib/dates';
-import { parseAmount } from '@/shared/lib/money';
-import type { AccountType } from '@/shared/lib/finance';
-import { saveAccount } from '@/modules/accounts/lib/commands';
-import { ACCOUNT_COLORS } from '@/modules/accounts/lib/defaults';
-import { setMeta } from '@/modules/settings/lib/commands';
+import { completeOnboarding, type AccountRow } from '../lib/commands';
 
-export interface AccountRow { name: string; type: AccountType; balance: string; startDate: string }
+export type { AccountRow };
 
-export function useOnboarding(existingAccounts: number) {
+export function useOnboarding() {
   const today = todayFn();
   const [step, setStep] = useState<0 | 1 | 2>(0);
   const [rows, setRows] = useState<AccountRow[]>([{ name: 'Espèces', type: 'cash', balance: '', startDate: today }]);
   const [error, setError] = useState<string | null>(null);
-  const save = useAction(saveAccount);
-  const meta = useAction(setMeta);
-
-  async function create(list: AccountRow[]) {
-    let order = existingAccounts;
-    for (const r of list) {
-      const res = await save.run({ name: r.name, type: r.type, initialBalance: parseAmount(r.balance) || 0, startDate: r.startDate, color: ACCOUNT_COLORS[order % ACCOUNT_COLORS.length] });
-      if (!res.ok) return false;
-      order += 1;
-    }
-    return true;
-  }
+  const complete = useAction(completeOnboarding);
+  // One atomic command, guarded: a double tap can never create the accounts twice.
+  const finish = useSubmit(async () => (await complete.run({ rows })).ok);
+  const skip = useSubmit(async () => (await complete.run({ rows: [] })).ok);
 
   return {
-    step, rows, today, error: error || save.error || meta.error,
+    step, rows, today, error: error || complete.error, finish, skip,
     goTo: setStep,
     updateRow: (i: number, patch: Partial<AccountRow>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r))),
     addRow: () => setRows((rs) => [...rs, { name: '', type: 'mobile', balance: '', startDate: today }]),
@@ -42,11 +31,6 @@ export function useOnboarding(existingAccounts: number) {
       setError(null);
       setRows(list);
       setStep(2);
-    },
-    finish: async () => { if (await create(rows)) await meta.run({ onboardingDone: true }); },
-    skip: async () => {
-      if (!existingAccounts && !(await create([{ name: 'Espèces', type: 'cash', balance: '0', startDate: today }]))) return;
-      await meta.run({ onboardingDone: true });
     },
   };
 }

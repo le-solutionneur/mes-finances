@@ -6,7 +6,7 @@ import { periodTotals, totalBalance } from '@/modules/accounts/lib/balances';
 import { budgetStatus } from '@/modules/budgets/lib/budgets';
 import { goalProgress, reservedTotal } from '@/modules/goals/lib/goals';
 import { debtStatus } from '@/modules/debts/lib/debts';
-import { firstTrackedMonth, lastEntryDate } from '@/modules/stats/lib/stats';
+import { firstTrackedDate, lastEntryDate } from '@/modules/stats/lib/stats';
 
 export type AdviceLevel = 'warn' | 'info' | 'good';
 export interface Advice { id: string; level: AdviceLevel; emoji: string; text: string; href?: string }
@@ -15,10 +15,17 @@ const LEVEL_ORDER: Record<AdviceLevel, number> = { warn: 0, info: 1, good: 2 };
 const round1000 = (n: number) => Math.round(n / 1000) * 1000;
 const oneDecimal = (n: number) => n.toFixed(1).replace('.', ',').replace(/,0$/, '');
 
+// A month only counts when it was followed from its 1st day: a partial first month is not a full month.
+export function firstFullMonth(state: FinanceData): string | null {
+  const firstDate = firstTrackedDate(state.accounts, state.transactions);
+  if (!firstDate) return null;
+  return firstDate.endsWith('-01') ? monthOf(firstDate) : addMonths(monthOf(firstDate), 1);
+}
+
 // Averages over up to 3 complete months before the current one, counting only tracked months.
 export function monthlyAverages(state: FinanceData, today: string) {
   const current = monthOf(today);
-  const first = firstTrackedMonth(state.accounts, state.transactions);
+  const first = firstFullMonth(state);
   const months: string[] = [];
   for (let i = 1; i <= 3 && first; i++) {
     const ym = addMonths(current, -i);
@@ -89,7 +96,7 @@ export function adviceList(state: FinanceData, today: string): Advice[] {
 
   // 4. Result of the previous month (first 10 days only).
   const prev = addMonths(ym, -1);
-  const first = firstTrackedMonth(state.accounts, state.transactions);
+  const first = firstFullMonth(state);
   if (day <= 10 && first && prev >= first) {
     const r = monthRange(prev);
     const p = periodTotals(state.transactions, r.start, r.end);

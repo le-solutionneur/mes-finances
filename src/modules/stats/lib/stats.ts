@@ -58,10 +58,16 @@ export function topCategories(transactions: Transaction[], kind: 'expense' | 'in
   return [...usage.entries()].sort((a, b) => b[1].count - a[1].count || b[1].last.localeCompare(a[1].last)).slice(0, n).map(([id]) => id);
 }
 
-// First month with something to show: the earliest account start date or operation date.
-export function firstTrackedMonth(accounts: Pick<Account, 'startDate'>[], transactions: Pick<Transaction, 'date'>[]): string | null {
+// Earliest account start date or operation date.
+export function firstTrackedDate(accounts: Pick<Account, 'startDate'>[], transactions: Pick<Transaction, 'date'>[]): string | null {
   let first: string | null = null;
   for (const d of [...accounts.map((a) => a.startDate), ...transactions.map((t) => t.date)]) if (d && (!first || d < first)) first = d;
+  return first;
+}
+
+// First month with something to show.
+export function firstTrackedMonth(accounts: Pick<Account, 'startDate'>[], transactions: Pick<Transaction, 'date'>[]): string | null {
+  const first = firstTrackedDate(accounts, transactions);
   return first ? first.slice(0, 7) : null;
 }
 

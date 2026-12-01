@@ -97,6 +97,18 @@ describe('advisor', () => {
     expect(list.find((a) => a.id === 'no-entry')?.text).toBe('Rien noté depuis 12 jours : des dépenses à ajouter ?');
   });
 
+  it('does not count a partial first month as a full month', () => {
+    const late: FinanceData = {
+      ...history(),
+      accounts: [{ id: 'A', name: 'Espèces', type: 'cash', initialBalance: 300000, startDate: '2026-12-20' }],
+      transactions: [exp(30000, '2026-12-21'), exp(30000, '2026-12-28'), exp(25000, '2027-01-05')],
+    };
+    const list = adviceList(late, '2027-01-08');
+    expect(ids(list)).not.toContain('cushion');
+    expect(ids(list)).not.toContain('drift-food');
+    expect(beforeInvesting(late, '2027-01-08').surplus).toBeNull();
+  });
+
   it('stays quiet in the first weeks and lists warnings first', () => {
     const fresh: FinanceData = { ...history(), accounts: [{ id: 'A', name: 'Espèces', type: 'cash', initialBalance: 50000, startDate: '2026-12-01' }], transactions: [exp(2000, '2026-12-14')] };
     expect(ids(adviceList(fresh, '2026-12-15'))).toEqual([]);

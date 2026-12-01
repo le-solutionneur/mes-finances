@@ -16,3 +16,4 @@ import './backup.test.js';
 import './xlsx.test.js';
 import './dom.test.js';
 import './entry.test.js';
+import './operations.test.js';

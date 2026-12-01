@@ -38,6 +38,8 @@ const ASSETS = [
   'js/ui/keypad.js',
   'js/ui/views/onboarding.js',
   'js/ui/views/entry.js',
+  'js/ui/views/home.js',
+  'js/ui/views/operations.js',
 ];
 
 self.addEventListener('install', (event) => {

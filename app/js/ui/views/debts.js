@@ -3,7 +3,7 @@ import { h } from '../dom.js';
 import { openSheet, confirmSheet } from '../sheet.js';
 import { showToast } from '../toast.js';
 import { createKeypad } from '../keypad.js';
-import { pageHead, money, field, segmented, chips, group, amountInput, errorBox, attempt, collapsible, emptyState, activeAccounts, accountType } from '../common.js';
+import { pageHead, money, field, segmented, chips, group, amountInput, errorBox, attempt, collapsible, emptyState, activeAccounts, accountType, guard } from '../common.js';
 import { debtStatus, debtSummary, repaymentDirection } from '../../logic/debts.js';
 import { formatDateShort } from '../../logic/dates.js';
 import { formatAmount, parseAmount } from '../../logic/money.js';
@@ -20,12 +20,12 @@ function openCreateSheet(ctx) {
     accountId: accounts[0] && accounts[0].id, affectsAccounts: true,
   };
   const errors = errorBox();
-  const save = async () => {
+  const save = guard(async () => {
     const r = await attempt(errors, () => store.createDebt({ ...form, amount: parseAmount(form.amount) }));
     if (!r.ok) return;
     sheet.close();
     showToast('Enregistré.');
-  };
+  });
   const build = () => h('div', { class: 'stack' },
     segmented([{ value: 'lent', label: "J'ai prêté" }, { value: 'borrowed', label: "J'ai emprunté" }], form.direction,
       (v) => { form.direction = v; sheet.setContent(build()); }),
@@ -59,18 +59,43 @@ function openRepaymentSheet(ctx, debt, remaining) {
   const accountsEl = h('div');
   const paintAccounts = () => accountsEl.replaceChildren(accountChips(ctx, accountId, (id) => { accountId = id; paintAccounts(); }));
   paintAccounts();
-  const save = async () => {
+  const save = guard(async () => {
     const r = await attempt(errors, () => store.addRepayment(debt.id, { amount: Number(amount || 0), date, accountId }));
     if (!r.ok) return;
     sheet.close();
     showToast('Remboursement enregistré.');
-  };
+  });
   const sheet = openSheet({
     title: debt.direction === 'lent' ? `${debt.person} me rembourse` : `Je rembourse ${debt.person}`,
     content: h('div', { class: 'stack entry' },
       display, errors.el, accountsEl,
       h('input', { class: 'input', type: 'date', value: date, max: ctx.today(), 'aria-label': 'Date', onChange: (e) => { date = e.target.value; } }),
       createKeypad({ value: amount, onChange: (v) => { amount = v; show(); }, onSubmit: save })),
+  });
+}
+
+// Correct a typo in the loan itself; the opening account movement follows the new amount.
+function openEditSheet(ctx, debt) {
+  const { store } = ctx;
+  const form = { person: debt.person, amount: String(debt.amount), dueDate: debt.dueDate || '', note: debt.note || '' };
+  const errors = errorBox();
+  const save = guard(async () => {
+    const r = await attempt(errors, () => store.updateDebt(debt.id, { ...form, amount: parseAmount(form.amount) }));
+    if (!r.ok) return;
+    sheet.close();
+    showToast('Prêt corrigé.');
+  });
+  const sheet = openSheet({
+    title: 'Corriger',
+    content: h('div', { class: 'stack' },
+      errors.el,
+      h('div', { class: 'grid-2' },
+        field('Personne', h('input', { class: 'input', type: 'text', value: form.person, maxlength: '40', onInput: (e) => { form.person = e.target.value; } })),
+        field('Montant (FCFA)', amountInput(form.amount, (v) => { form.amount = v; }))),
+      field('Échéance (facultatif)', h('input', { class: 'input', type: 'date', value: form.dueDate, onChange: (e) => { form.dueDate = e.target.value; } })),
+      field('Note', h('input', { class: 'input', type: 'text', value: form.note, maxlength: '60', onInput: (e) => { form.note = e.target.value; } })),
+      debt.affectsAccounts && h('p', { class: 'small muted' }, 'Changer le montant corrige aussi le mouvement de départ sur le compte.'),
+      h('button', { class: 'btn primary block', type: 'button', onClick: save }, 'Enregistrer')),
   });
 }
 
@@ -91,8 +116,22 @@ function openDetailSheet(ctx, debt) {
       repayments.length > 0 && h('div', { class: 'card tight' }, repayments.map((t) => h('div', { class: 'item', style: { cursor: 'default' } },
         h('span', { class: 'main' }, h('div', { class: 'title' }, formatDateShort(t.date)),
           h('div', { class: 'sub' }, store.accountsById.get(t.accountId) ? store.accountsById.get(t.accountId).name : '')),
-        money(t.amount)))),
+        money(t.amount),
+        h('button', {
+          class: 'icon-btn', type: 'button', 'aria-label': `Supprimer le remboursement du ${formatDateShort(t.date)}`,
+          onClick: async () => {
+            const ok = await confirmSheet({
+              title: 'Supprimer ce remboursement ?', confirmLabel: 'Supprimer', danger: true,
+              message: `${formatAmount(t.amount)} FCFA du ${formatDateShort(t.date)} : le reste dû et le solde du compte seront recalculés.`,
+            });
+            if (!ok) return;
+            await store.deleteDebtMovement(t.id);
+            sheet.close();
+            showToast('Remboursement supprimé.');
+          },
+        }, '🗑')))),
       !st.closed && h('button', { class: 'btn primary block', type: 'button', onClick: () => { sheet.close(); openRepaymentSheet(ctx, debt, st.remaining); } }, 'Ajouter un remboursement'),
+      h('button', { class: 'btn secondary block', type: 'button', onClick: () => { sheet.close(); openEditSheet(ctx, debt); } }, '✏️ Corriger le prêt'),
       h('button', {
         class: 'btn ghost block', type: 'button',
         onClick: async () => {

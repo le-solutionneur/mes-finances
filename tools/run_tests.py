@@ -54,6 +54,9 @@ def check_assets():
         problems.append(f'{missing} absent de ASSETS dans sw.js')
     for extra in sorted(listed - files - {'./'}):
         problems.append(f'{extra} listé dans sw.js mais introuvable')
+    # Precache must bypass the HTTP cache, or a new version can store the previous files.
+    if "cache: 'reload'" not in text:
+        problems.append("sw.js doit précacher avec { cache: 'reload' } (sinon une mise à jour peut garder l'ancien code)")
     sw_version = re.search(r"const VERSION = '([^']+)'", text)
     app_version = re.search(r"APP_VERSION = '([^']+)'", (app / 'js' / 'version.js').read_text(encoding='utf-8'))
     if not sw_version or not app_version or sw_version.group(1) != app_version.group(1):

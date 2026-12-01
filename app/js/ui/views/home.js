@@ -3,7 +3,7 @@ import { h } from '../dom.js';
 import { openSheet } from '../sheet.js';
 import { showToast } from '../toast.js';
 import { createKeypad } from '../keypad.js';
-import { money, activeAccounts, accountType, errorBox, attempt } from '../common.js';
+import { money, activeAccounts, accountType, errorBox, attempt, guard } from '../common.js';
 import { formatAmount } from '../../logic/money.js';
 import { monthOf, monthRange, daysBetween, dateOfIso, formatDateFr, formatDateShort, formatMonthFr } from '../../logic/dates.js';
 import { accountBalances, totalBalance, periodTotals } from '../../logic/balances.js';
@@ -35,12 +35,12 @@ function openConfirmSheet(ctx, rule, date) {
   const display = h('div', { class: 'amount-display' });
   const show = () => display.replaceChildren(amount ? formatAmount(Number(amount)) : '0', h('span', { class: 'cur' }, 'FCFA'));
   show();
-  const confirm = async () => {
+  const confirm = guard(async () => {
     const r = await attempt(errors, () => store.confirmOccurrence(rule.id, date, Number(amount)));
     if (!r.ok) return;
     sheet.close();
     showToast('Opération enregistrée.');
-  };
+  });
   const sheet = openSheet({
     title: ruleLabel(store, rule),
     content: h('div', { class: 'stack entry' },

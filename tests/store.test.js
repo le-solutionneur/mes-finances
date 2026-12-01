@@ -277,6 +277,38 @@ test('store: goals are validated', async () => {
   assertDeepEqual([edited.target, edited.deadline], [500000, undefined]);
 });
 
+test('store: a mistyped repayment can be deleted, which reopens the loan', async () => {
+  const { store } = await makeStore();
+  const d = await store.createDebt({ direction: 'lent', person: 'Paul', amount: 5000, date: TODAY, accountId: 'A', affectsAccounts: true });
+  const r = await store.addRepayment(d.id, { amount: 5000, date: TODAY, accountId: 'A' });
+  assertTrue(!!store.state.debts[0].closedAt);
+  await store.deleteDebtMovement(r.id);
+  assertEqual(store.state.debts[0].closedAt, undefined);
+  assertEqual(balanceOf(store, 'A'), 5000);
+  const opening = store.state.transactions.find((t) => t.debtId === d.id);
+  await assertRejects(() => store.deleteDebtMovement(opening.id), 'Pour annuler le prêt lui-même, supprimez-le en entier.');
+});
+
+test('store: a loan can be corrected, its opening movement follows', async () => {
+  const { store } = await makeStore();
+  const d = await store.createDebt({ direction: 'lent', person: 'Paul', amount: 5000, date: TODAY, accountId: 'A', affectsAccounts: true });
+  await store.addRepayment(d.id, { amount: 2000, date: TODAY, accountId: 'A' });
+  await assertRejects(() => store.updateDebt(d.id, { person: 'Paul', amount: 1500 }), 'Le montant ne peut pas être inférieur à ce qui a déjà été remboursé.');
+  await assertRejects(() => store.updateDebt(d.id, { person: ' ', amount: 5000 }), 'Indiquez le nom de la personne.');
+  const u = await store.updateDebt(d.id, { person: 'Paul M.', amount: 6000, dueDate: '2026-12-31', note: 'moto' });
+  assertDeepEqual([u.person, u.amount, u.dueDate, u.note], ['Paul M.', 6000, '2026-12-31', 'moto']);
+  assertEqual(store.state.transactions.find((t) => t.debtId === d.id && t.direction === 'out').amount, 6000);
+  assertEqual(balanceOf(store, 'A'), 10000 - 6000 + 2000);
+  await store.updateDebt(d.id, { person: 'Paul M.', amount: 2000 });
+  assertTrue(!!store.state.debts[0].closedAt);
+});
+
+test('store: a rule on an archived account can still be paused', async () => {
+  const { store } = await makeStore();
+  await store.setRuleActive('r2', false);
+  assertEqual(store.state.recurring.find((r) => r.id === 'r2').active, false);
+});
+
 test('store: an unavailable storage gives a StorageError', async () => {
   const broken = new Store({ open: async () => { throw new Error('blocked'); } });
   const err = await assertRejects(() => broken.load(), "Impossible d'accéder au stockage de l'appareil.");

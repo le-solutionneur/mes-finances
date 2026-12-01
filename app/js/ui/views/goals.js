@@ -3,7 +3,7 @@ import { h } from '../dom.js';
 import { openSheet, confirmSheet } from '../sheet.js';
 import { showToast } from '../toast.js';
 import { createKeypad } from '../keypad.js';
-import { pageHead, money, field, amountInput, errorBox, attempt, collapsible, emptyState } from '../common.js';
+import { pageHead, money, field, amountInput, errorBox, attempt, collapsible, emptyState, guard } from '../common.js';
 import { goalProgress, reservedTotal } from '../../logic/goals.js';
 import { formatDateShort } from '../../logic/dates.js';
 import { formatAmount, parseAmount } from '../../logic/money.js';
@@ -12,12 +12,12 @@ function openGoalSheet(ctx, goal) {
   const { store } = ctx;
   const form = goal ? { ...goal, target: String(goal.target), deadline: goal.deadline || '' } : { name: '', emoji: '', target: '', deadline: '' };
   const errors = errorBox();
-  const save = async () => {
+  const save = guard(async () => {
     const r = await attempt(errors, () => store.saveGoal({ ...form, target: parseAmount(form.target) }));
     if (!r.ok) return;
     sheet.close();
     showToast(goal ? 'Objectif modifié.' : 'Objectif créé.');
-  };
+  });
   const sheet = openSheet({
     title: goal ? goal.name : 'Nouvel objectif',
     content: h('div', { class: 'stack' },
@@ -51,12 +51,12 @@ function openMoveSheet(ctx, goal, direction) {
   const display = h('div', { class: 'amount-display' });
   const show = () => display.replaceChildren(amount ? formatAmount(Number(amount)) : '0', h('span', { class: 'cur' }, 'FCFA'));
   show();
-  const save = async () => {
+  const save = guard(async () => {
     const r = await attempt(errors, () => store.addGoalMove(goal.id, direction, Number(amount || 0), date, note));
     if (!r.ok) return;
     sheet.close();
     showToast(direction === 'in' ? 'Montant mis de côté.' : 'Montant retiré.');
-  };
+  });
   const sheet = openSheet({
     title: `${goal.emoji} ${direction === 'in' ? 'Mettre de côté' : 'Retirer'}`,
     content: h('div', { class: 'stack entry' },

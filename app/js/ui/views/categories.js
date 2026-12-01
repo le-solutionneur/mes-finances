@@ -2,7 +2,7 @@
 import { h } from '../dom.js';
 import { openSheet } from '../sheet.js';
 import { showToast } from '../toast.js';
-import { pageHead, field, errorBox, attempt, colorPicker, collapsible, segmented, activeCategories } from '../common.js';
+import { pageHead, field, errorBox, attempt, colorPicker, collapsible, segmented, activeCategories, guard } from '../common.js';
 
 const COLORS = ['#43a047', '#fb8c00', '#6d4c41', '#fdd835', '#5e35b1', '#e53935', '#3949ab', '#d81b60', '#00897b', '#1e88e5', '#757575', '#8d6e63'];
 let kind = 'expense';
@@ -11,12 +11,12 @@ function openCategorySheet(ctx, category) {
   const { store } = ctx;
   const form = category ? { ...category } : { name: '', kind, emoji: '', color: COLORS[0] };
   const errors = errorBox();
-  const save = async () => {
+  const save = guard(async () => {
     const r = await attempt(errors, () => store.saveCategory(form));
     if (!r.ok) return;
     sheet.close();
     showToast(category ? 'Catégorie modifiée.' : 'Catégorie créée.');
-  };
+  });
   const content = h('div', { class: 'stack' },
     errors.el,
     h('div', { class: 'row-inline' },

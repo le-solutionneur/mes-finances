@@ -3,7 +3,7 @@ import { h } from '../dom.js';
 import { openSheet } from '../sheet.js';
 import { showToast } from '../toast.js';
 import { createKeypad } from '../keypad.js';
-import { pageHead, monthNav, money, activeCategories, errorBox, attempt, emptyState } from '../common.js';
+import { pageHead, monthNav, money, activeCategories, errorBox, attempt, emptyState, guard } from '../common.js';
 import { budgetStatus, budgetFor } from '../../logic/budgets.js';
 import { monthOf, formatMonthFr } from '../../logic/dates.js';
 import { formatAmount } from '../../logic/money.js';
@@ -17,12 +17,12 @@ function openBudgetSheet(ctx, category, month, current) {
   const display = h('div', { class: 'amount-display' });
   const show = () => display.replaceChildren(amount ? formatAmount(Number(amount)) : '0', h('span', { class: 'cur' }, 'FCFA / mois'));
   show();
-  const save = async (value) => {
+  const save = guard(async (value) => {
     const r = await attempt(errors, () => store.setBudget(category.id, month, value));
     if (!r.ok) return;
     sheet.close();
     showToast(value ? 'Budget enregistré.' : 'Budget retiré.');
-  };
+  });
   const sheet = openSheet({
     title: `${category.emoji} ${category.name}`,
     content: h('div', { class: 'stack entry' },

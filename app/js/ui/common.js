@@ -93,6 +93,28 @@ export function amountInput(value, onInput, { placeholder = '0', allowNegative =
   return input;
 }
 
+// A <select> must show what its value really is: when the value is not offered, show « Choisir… ».
+export function optionsWithCurrent(options, value) {
+  return options.some((o) => String(o.value) === String(value)) ? options : [{ value: '', label: 'Choisir…' }, ...options];
+}
+
+// Wraps an async action so a second tap is ignored while the first one runs (no duplicate saves).
+export function guard(action) {
+  let running = false;
+  return (...args) => {
+    if (running) return undefined;
+    running = true;
+    let result;
+    try {
+      result = action(...args);
+    } catch (e) {
+      running = false;
+      throw e;
+    }
+    return Promise.resolve(result).finally(() => { running = false; });
+  };
+}
+
 export function errorBox() {
   const el = h('div', { class: 'form-error', role: 'alert', hidden: true });
   return {

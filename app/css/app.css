@@ -97,6 +97,8 @@ body {
 body.no-scroll { overflow: hidden; }
 
 button, input, select, textarea { font: inherit; color: inherit; }
+/* No double-tap zoom on fast repeated taps (keypad, chips) — iOS Safari. */
+button, a, input, select, textarea, label, summary { touch-action: manipulation; }
 
 #view {
   max-width: 640px;

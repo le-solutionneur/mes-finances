@@ -18,3 +18,4 @@ import './dom.test.js';
 import './entry.test.js';
 import './operations.test.js';
 import './charts.test.js';
+import './common.test.js';

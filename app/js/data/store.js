@@ -342,6 +342,11 @@ export class Store {
     });
   }
 
+  // Pausing or resuming never re-validates the rule: a rule whose account was archived must stay pausable.
+  async setRuleActive(id, active) {
+    return this.upsert('recurring', { ...this.find('recurring', id), active: !!active });
+  }
+
   async deleteRecurring(id) {
     this.find('recurring', id);
     await this.remove('recurring', id);
@@ -442,6 +447,46 @@ export class Store {
     if (amount === remaining) await this.write('debts', this.stamp('debts', { ...debt, closedAt: nowIso() }));
     this.emit();
     return tx;
+  }
+
+  // Keeps closedAt in line with what is still owed.
+  async syncDebtClosed(debtId) {
+    const debt = this.find('debts', debtId);
+    const { remaining } = debtStatus(debt, this.state.transactions, this.today());
+    if (remaining === 0 && !debt.closedAt) await this.write('debts', this.stamp('debts', { ...debt, closedAt: nowIso() }));
+    if (remaining > 0 && debt.closedAt) {
+      const reopened = this.stamp('debts', { ...debt });
+      delete reopened.closedAt;
+      await this.write('debts', reopened);
+    }
+  }
+
+  async deleteDebtMovement(txId) {
+    const tx = this.find('transactions', txId);
+    const debt = this.find('debts', tx.debtId);
+    if (tx.direction !== repaymentDirection(debt)) throw new ValidationError('Pour annuler le prêt lui-même, supprimez-le en entier.');
+    await this.erase('transactions', txId);
+    await this.syncDebtClosed(debt.id);
+    this.emit();
+  }
+
+  async updateDebt(id, input) {
+    const debt = this.find('debts', id);
+    const person = String(input.person || '').trim();
+    if (!person) throw new ValidationError('Indiquez le nom de la personne.');
+    if (!isAmount(input.amount)) throw new ValidationError('Saisissez un montant supérieur à zéro.');
+    const { repaid } = debtStatus(debt, this.state.transactions, this.today());
+    if (input.amount < repaid) throw new ValidationError('Le montant ne peut pas être inférieur à ce qui a déjà été remboursé.');
+    if (input.dueDate && !isValidISODate(input.dueDate)) throw new ValidationError('Date invalide.');
+    const updated = this.stamp('debts', {
+      ...debt, person, amount: input.amount, dueDate: input.dueDate || undefined, note: String(input.note ?? debt.note ?? '').trim(),
+    });
+    const opening = this.state.transactions.find((t) => t.debtId === id && t.direction === openingDirection(debt));
+    await this.write('debts', updated);
+    if (opening && opening.amount !== input.amount) await this.write('transactions', this.stamp('transactions', { ...opening, amount: input.amount }));
+    await this.syncDebtClosed(id);
+    this.emit();
+    return this.find('debts', id);
   }
 
   async deleteDebt(id) {

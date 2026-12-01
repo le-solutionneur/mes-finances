@@ -3,8 +3,7 @@ import { h } from '../dom.js';
 import { openSheet } from '../sheet.js';
 import { showToast } from '../toast.js';
 import {
-  pageHead, money, field, amountInput, errorBox, attempt, colorPicker, collapsible, accountType, activeAccounts, emptyState,
-} from '../common.js';
+  pageHead, money, field, amountInput, errorBox, attempt, colorPicker, collapsible, accountType, activeAccounts, emptyState, guard } from '../common.js';
 import { ACCOUNT_TYPES, ACCOUNT_COLORS } from '../../data/defaults.js';
 import { accountBalances } from '../../logic/balances.js';
 import { formatDateShort } from '../../logic/dates.js';
@@ -19,12 +18,12 @@ function openAccountSheet(ctx, account) {
     ? { ...account, balance: String(account.initialBalance) }
     : { name: '', type: 'mobile', balance: '', startDate: today, color: ACCOUNT_COLORS[store.state.accounts.length % ACCOUNT_COLORS.length] };
   const errors = errorBox();
-  const save = async () => {
+  const save = guard(async () => {
     const r = await attempt(errors, () => store.saveAccount({ ...form, initialBalance: toInt(form.balance) }));
     if (!r.ok) return;
     sheet.close();
     showToast(account ? 'Compte modifié.' : 'Compte créé.');
-  };
+  });
   const content = h('div', { class: 'stack' },
     errors.el,
     field('Nom', h('input', { class: 'input', type: 'text', value: form.name, maxlength: '40', placeholder: 'Ex. MTN MoMo', onInput: (e) => { form.name = e.target.value; } })),

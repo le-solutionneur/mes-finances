@@ -2,7 +2,9 @@
 import { h } from '../dom.js';
 import { openSheet, confirmSheet } from '../sheet.js';
 import { showToast } from '../toast.js';
-import { pageHead, money, field, segmented, amountInput, errorBox, attempt, activeAccounts, activeCategories, emptyState } from '../common.js';
+import {
+  pageHead, money, field, segmented, amountInput, errorBox, attempt, activeAccounts, activeCategories, emptyState, optionsWithCurrent, guard,
+} from '../common.js';
 import { describeRule, nextOccurrence } from '../../logic/recurring.js';
 import { formatDateShort, weekdayOf, DAY_NAMES, MONTH_NAMES } from '../../logic/dates.js';
 import { parseAmount } from '../../logic/money.js';
@@ -14,15 +16,26 @@ function label(store, rule) {
   return c ? c.name : 'Opération';
 }
 
+// The select always shows its real value (« Choisir… » when it points to an archived account or category).
 const select = (value, options, onChange) => h('select', { class: 'input', onChange: (e) => onChange(e.target.value) },
-  options.map((o) => h('option', { value: o.value, selected: String(o.value) === String(value) }, o.label)));
+  optionsWithCurrent(options, value).map((o) => h('option', { value: o.value, selected: String(o.value) === String(value ?? '') }, o.label)));
+
+// Fields of the other frequencies get a sensible value, so switching frequency never leaves one undefined.
+export function withFrequencyDefaults(form, today) {
+  return {
+    ...form,
+    day: form.day ?? Number(today.slice(8, 10)),
+    weekday: form.weekday ?? weekdayOf(today),
+    month: form.month ?? Number(today.slice(5, 7)),
+  };
+}
 
 function openRuleSheet(ctx, rule) {
   const { store } = ctx;
   const today = ctx.today();
   const accounts = activeAccounts(store.state);
   const form = rule
-    ? { ...rule, amount: String(rule.amount), endDate: rule.endDate || '' }
+    ? withFrequencyDefaults({ ...rule, amount: String(rule.amount), endDate: rule.endDate || '' }, today)
     : {
       type: 'expense', amount: '', accountId: accounts[0] && accounts[0].id, toAccountId: accounts[1] && accounts[1].id,
       categoryId: '', note: '', freq: 'monthly', day: Number(today.slice(8, 10)), weekday: weekdayOf(today),
@@ -31,14 +44,14 @@ function openRuleSheet(ctx, rule) {
   const errors = errorBox();
   const days = Array.from({ length: 31 }, (_, i) => ({ value: i + 1, label: String(i + 1) }));
 
-  const save = async () => {
+  const save = guard(async () => {
     const r = await attempt(errors, () => store.saveRecurring({
       ...form, amount: parseAmount(form.amount), day: Number(form.day), weekday: Number(form.weekday), month: Number(form.month),
     }));
     if (!r.ok) return;
     sheet.close();
     showToast(rule ? 'Opération récurrente modifiée.' : 'Opération récurrente créée.');
-  };
+  });
 
   function build() {
     const categories = form.type === 'transfer' ? [] : activeCategories(store.state, form.type);
@@ -56,7 +69,7 @@ function openRuleSheet(ctx, rule) {
           field('Vers', select(form.toAccountId, accountOptions, (v) => { form.toAccountId = v; })))
         : h('div', { class: 'grid-2' },
           field('Compte', select(form.accountId, accountOptions, (v) => { form.accountId = v; })),
-          field('Catégorie', select(form.categoryId, [{ value: '', label: 'Choisir…' }, ...categories.map((c) => ({ value: c.id, label: `${c.emoji} ${c.name}` }))],
+          field('Catégorie', select(form.categoryId, categories.map((c) => ({ value: c.id, label: `${c.emoji} ${c.name}` })),
             (v) => { form.categoryId = v; }))),
       field('Fréquence', select(form.freq, [{ value: 'monthly', label: 'Tous les mois' }, { value: 'weekly', label: 'Toutes les semaines' },
         { value: 'yearly', label: 'Tous les ans' }], (v) => { form.freq = v; sheet.setContent(build()); })),
@@ -74,7 +87,8 @@ function openRuleSheet(ctx, rule) {
       rule && h('button', {
         class: 'btn secondary block', type: 'button',
         onClick: async () => {
-          await store.saveRecurring({ ...rule, active: !rule.active });
+          const r = await attempt(errors, () => store.setRuleActive(rule.id, !rule.active));
+          if (!r.ok) return;
           sheet.close();
           showToast(rule.active ? 'Mise en pause.' : 'Reprise.');
         },

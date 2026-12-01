@@ -4,7 +4,7 @@ import { openSheet, confirmSheet } from '../sheet.js';
 import { showToast } from '../toast.js';
 import { createKeypad } from '../keypad.js';
 import {
-  activeAccounts, activeCategories, accountType, segmented, chips, field, group, amountInput, errorBox, attempt, emptyState, money,
+  activeAccounts, activeCategories, accountType, segmented, chips, field, group, amountInput, errorBox, attempt, emptyState, money, guard,
 } from '../common.js';
 import { formatAmount, parseAmount } from '../../logic/money.js';
 import { addDays, formatDateFr } from '../../logic/dates.js';
@@ -228,7 +228,8 @@ export function openEntrySheet(ctx, { type = 'expense', tx } = {}) {
 
   const keypad = createKeypad({ value: form.amount, onChange: (v) => { form.amount = v; renderAmount(); }, onSubmit: () => save() });
 
-  async function save() {
+  // guard: a second tap on « Valider » while saving is ignored (no duplicate operation).
+  const save = guard(async () => {
     const input = entryToInput(form);
     const result = await attempt(errors, async () => {
       if (form.type === 'transfer') {
@@ -243,7 +244,7 @@ export function openEntrySheet(ctx, { type = 'expense', tx } = {}) {
     sheet.close();
     if (editing) showToast('Opération modifiée.');
     else showToast('Enregistré.', { actionLabel: 'Annuler', onAction: () => store.deleteTransaction(result.value.id) });
-  }
+  });
 
   async function remove() {
     const ok = await confirmSheet({

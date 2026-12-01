@@ -6,3 +6,4 @@ import './ids.test.js';
 import './balances.test.js';
 import './validate.test.js';
 import './budgets.test.js';
+import './recurring.test.js';

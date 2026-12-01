@@ -9,3 +9,4 @@ import './budgets.test.js';
 import './recurring.test.js';
 import './goals.test.js';
 import './debts.test.js';
+import './stats.test.js';

@@ -7,3 +7,5 @@ import './balances.test.js';
 import './validate.test.js';
 import './budgets.test.js';
 import './recurring.test.js';
+import './goals.test.js';
+import './debts.test.js';

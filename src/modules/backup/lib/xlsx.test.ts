@@ -57,3 +57,11 @@ test('xlsx: the period filters the operations sheet only', () => {
   assertEqual(sheets[0].rows.length, 1);
   assertEqual(sheets[1].rows.length, 2);
 });
+
+// `XLSX_OUT=chemin.xlsx npx vitest run xlsx` writes the sample workbook, to open it in the real Excel (tools/check_xlsx.py).
+test('xlsx: writes the sample workbook when XLSX_OUT is set', async () => {
+  const out = process.env.XLSX_OUT;
+  if (!out) return;
+  const { writeFileSync } = await import('node:fs');
+  writeFileSync(out, buildXlsx(workbookSheets(fixtureState(), null, { budgetMonth: '2026-11', today: '2026-12-01' })));
+});

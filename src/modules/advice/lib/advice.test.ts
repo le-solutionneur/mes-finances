@@ -42,10 +42,21 @@ describe('advisor', () => {
     expect(ids(adviceList(history([exp(18000, '2026-12-14')]), '2026-12-15'))).not.toContain('drift-food');
   });
 
+  it('does not compare categories during the first week (monthly purchases would look like drifts)', () => {
+    expect(ids(adviceList(history([exp(60000, '2026-12-01')]), '2026-12-01'))).not.toContain('drift-food');
+    expect(ids(adviceList(history([exp(60000, '2026-12-01')]), '2026-12-07'))).not.toContain('drift-food');
+    expect(ids(adviceList(history([exp(60000, '2026-12-01')]), '2026-12-08'))).toContain('drift-food');
+  });
+
   it('warns when a budget is used faster than the month goes by', () => {
     const data = history([exp(60000, '2026-12-09')], { budgets: [{ id: 'b', categoryId: 'food', month: '2026-12', amount: 100000 }] });
     expect(adviceList(data, '2026-12-10').find((a) => a.id === 'budget-food')?.text)
       .toBe('Alimentation : 60 % du budget dépensé alors que 32 % du mois est écoulé.');
+  });
+
+  it('does not judge the budget pace during the first week', () => {
+    const data = history([exp(60000, '2026-12-01')], { budgets: [{ id: 'b', categoryId: 'food', month: '2026-12', amount: 100000 }] });
+    expect(ids(adviceList(data, '2026-12-03'))).not.toContain('budget-food');
   });
 
   it('sums up the previous month during the first 10 days', () => {

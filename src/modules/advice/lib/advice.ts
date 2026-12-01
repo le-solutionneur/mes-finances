@@ -65,8 +65,9 @@ export function adviceList(state: FinanceData, today: string): Advice[] {
     }
   }
 
-  // 2. Categories drifting above their usual level at this point of the month.
-  if (avg.months.length) {
+  // 2. Categories drifting above their usual level at this point of the month — from day 8 only:
+  // earlier, one monthly purchase (groceries, rent) would always look like a drift.
+  if (avg.months.length && day >= 8) {
     const spentBy = new Map<string, number>();
     for (const t of state.transactions) if (t.type === 'expense' && t.date >= start && t.date <= end && t.categoryId) spentBy.set(t.categoryId, (spentBy.get(t.categoryId) || 0) + t.amount);
     const drifts = [...spentBy.entries()]
@@ -79,9 +80,9 @@ export function adviceList(state: FinanceData, today: string): Advice[] {
     }
   }
 
-  // 3. Budgets used too fast (below the 80 % alert already shown on the home screen).
+  // 3. Budgets used too fast (below the 80 % alert already shown on the home screen), from day 8.
   for (const b of budgetStatus({ budgets: state.budgets, categories: state.categories, transactions: state.transactions, ym, today })) {
-    if (b.ratio >= 0.5 && b.ratio < 0.8 && b.ratio > b.pace + 0.15) {
+    if (day >= 8 && b.ratio >= 0.5 && b.ratio < 0.8 && b.ratio > b.pace + 0.15) {
       out.push({ id: `budget-${b.categoryId}`, level: 'info', emoji: '🎯', href: '/plus/budgets', text: `${categories.get(b.categoryId)?.name ?? ''} : ${Math.round(b.ratio * 100)} % du budget dépensé alors que ${Math.round(b.pace * 100)} % du mois est écoulé.` });
     }
   }

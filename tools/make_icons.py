@@ -4,7 +4,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / 'app' / 'icons'
+OUT = ROOT / 'public' / 'icons'
 TOP = (15, 118, 110)      # #0f766e
 BOTTOM = (17, 94, 89)     # #115e59
 COIN = (255, 255, 255)

@@ -9,6 +9,9 @@ const queryClient = new QueryClient({ defaultOptions: { queries: { refetchOnWind
 // Hash history: deep links work on any static host (GitHub Pages) and offline.
 const router = createRouter({ routeTree, history: createHashHistory(), defaultPreload: 'intent' });
 
+// Development only: lets the browser checks reach the cache.
+if (import.meta.env.DEV) (window as unknown as { __qc: QueryClient }).__qc = queryClient;
+
 declare module '@tanstack/react-router' {
   interface Register { router: typeof router }
 }

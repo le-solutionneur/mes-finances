@@ -40,6 +40,9 @@ const ASSETS = [
   'js/ui/views/entry.js',
   'js/ui/views/home.js',
   'js/ui/views/operations.js',
+  'js/ui/views/more.js',
+  'js/ui/views/accounts.js',
+  'js/ui/views/categories.js',
 ];
 
 self.addEventListener('install', (event) => {

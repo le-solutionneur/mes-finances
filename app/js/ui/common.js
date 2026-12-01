@@ -65,6 +65,20 @@ export function chips(options, value, onChange, { line = false } = {}) {
   }, o.label)));
 }
 
+export function colorPicker(colors, value, onPick) {
+  const wrap = h('div', { class: 'swatches', role: 'group', 'aria-label': 'Couleur' });
+  const paint = (current) => wrap.replaceChildren(...colors.map((c) => h('button', {
+    type: 'button', class: 'swatch', style: { background: c }, 'aria-label': c, 'aria-pressed': String(c === current),
+    onClick: () => { onPick(c); paint(c); },
+  })));
+  paint(value);
+  return wrap;
+}
+
+export function collapsible(title, children) {
+  return h('details', { class: 'collapsible' }, h('summary', {}, title), h('div', { class: 'card tight' }, children));
+}
+
 // Text input that keeps digits only (used for amounts typed with the system keyboard).
 export function amountInput(value, onInput, { placeholder = '0', allowNegative = false } = {}) {
   const input = h('input', {

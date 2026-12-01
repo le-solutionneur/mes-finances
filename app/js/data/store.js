@@ -1,7 +1,7 @@
 import { STORES } from './schema.js';
 import { DEFAULT_CATEGORIES } from './defaults.js';
 import { uuid, nowIso } from '../logic/ids.js';
-import { today as systemToday, isValidISODate } from '../logic/dates.js';
+import { today as systemToday, isValidISODate, formatDateShort } from '../logic/dates.js';
 import { MAX_AMOUNT } from '../logic/money.js';
 import { validateTransaction } from '../logic/validate.js';
 import { accountBalances } from '../logic/balances.js';
@@ -226,6 +226,74 @@ export class Store {
       throw new ValidationError("Le solde du compte doit être à zéro pour l'archiver.");
     }
     return this.upsert('accounts', { ...account, archived: true });
+  }
+
+  // ---- accounts & categories ---------------------------------------------------------------
+
+  nextOrder(storeName, filter = () => true) {
+    const orders = this.state[storeName].filter(filter).map((x) => x.order ?? 0);
+    return orders.length ? Math.max(...orders) + 1 : 0;
+  }
+
+  async saveAccount(input) {
+    const name = String(input.name || '').trim();
+    if (!name) throw new ValidationError('Donnez un nom au compte.');
+    if (!Number.isInteger(input.initialBalance) || Math.abs(input.initialBalance) > MAX_AMOUNT) {
+      throw new ValidationError('Saisissez un montant valide.');
+    }
+    if (!isValidISODate(input.startDate)) throw new ValidationError('Date invalide.');
+    if (input.startDate > this.today()) throw new ValidationError('La date ne peut pas être dans le futur.');
+    const existing = input.id ? this.find('accounts', input.id) : null;
+    if (existing) {
+      const first = this.state.transactions
+        .filter((t) => t.accountId === existing.id || t.toAccountId === existing.id)
+        .reduce((min, t) => (!min || t.date < min ? t.date : min), null);
+      if (first && input.startDate > first) {
+        throw new ValidationError(`La date de début doit précéder la première opération du compte (${formatDateShort(first)}).`);
+      }
+    }
+    return this.upsert('accounts', {
+      ...(existing || { archived: false, order: this.nextOrder('accounts') }),
+      name, type: input.type || 'other', initialBalance: input.initialBalance, startDate: input.startDate,
+      color: input.color || (existing && existing.color) || '#0f766e',
+    });
+  }
+
+  async saveCategory(input) {
+    const name = String(input.name || '').trim();
+    if (!name) throw new ValidationError('Donnez un nom à la catégorie.');
+    const existing = input.id ? this.find('categories', input.id) : null;
+    const kind = existing ? existing.kind : input.kind === 'income' ? 'income' : 'expense';
+    return this.upsert('categories', {
+      ...(existing || { archived: false, order: this.nextOrder('categories', (c) => c.kind === kind) }),
+      name, kind, emoji: String(input.emoji || '').trim() || '🏷️', color: input.color || (existing && existing.color) || '#757575',
+    });
+  }
+
+  async archiveCategory(id) {
+    const category = this.find('categories', id);
+    if (category.system === 'fees') throw new ValidationError('La catégorie Frais ne peut pas être archivée.');
+    return this.upsert('categories', { ...category, archived: true });
+  }
+
+  async unarchive(storeName, id) {
+    return this.upsert(storeName, { ...this.find(storeName, id), archived: false });
+  }
+
+  // Moves an item up (-1) or down (+1) among the active items of the same list, then renumbers them.
+  async reorder(storeName, id, delta) {
+    const item = this.find(storeName, id);
+    const siblings = this.state[storeName]
+      .filter((x) => !x.archived && (storeName !== 'categories' || x.kind === item.kind))
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    const from = siblings.findIndex((x) => x.id === id);
+    const to = from + delta;
+    if (from < 0 || to < 0 || to >= siblings.length) return;
+    [siblings[from], siblings[to]] = [siblings[to], siblings[from]];
+    for (let i = 0; i < siblings.length; i++) {
+      if (siblings[i].order !== i) await this.write(storeName, this.stamp(storeName, { ...siblings[i], order: i }));
+    }
+    this.emit();
   }
 
   async setBudget(categoryId, ym, amount) {

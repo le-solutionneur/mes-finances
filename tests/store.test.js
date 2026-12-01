@@ -203,6 +203,49 @@ test('store: replaceAll restores data and settings, wipe empties everything', as
   assertDeepEqual(store.state.meta, {});
 });
 
+test('store: saveAccount validates and appends new accounts at the end', async () => {
+  const { store } = await makeStore();
+  await assertRejects(() => store.saveAccount({ name: '  ', type: 'bank', initialBalance: 0, startDate: TODAY }), 'Donnez un nom au compte.');
+  await assertRejects(() => store.saveAccount({ name: 'X', type: 'bank', initialBalance: 1.5, startDate: TODAY }), 'Saisissez un montant valide.');
+  await assertRejects(() => store.saveAccount({ name: 'X', type: 'bank', initialBalance: 0, startDate: '2026-12-02' }),
+    'La date ne peut pas être dans le futur.');
+  const acc = await store.saveAccount({ name: ' Afriland ', type: 'bank', initialBalance: -5000, startDate: TODAY });
+  assertDeepEqual([acc.name, acc.order, acc.archived, acc.initialBalance], ['Afriland', 3, false, -5000]);
+});
+
+test('store: an account start date cannot move after its first operation', async () => {
+  const { store } = await makeStore();
+  await store.addTransaction({ type: 'expense', amount: 100, date: '2026-10-10', accountId: 'A', categoryId: 'food' });
+  const a = store.accountsById.get('A');
+  await assertRejects(() => store.saveAccount({ ...a, startDate: '2026-11-01' }),
+    'La date de début doit précéder la première opération du compte (10/10/2026).');
+  await store.saveAccount({ ...a, name: 'Caisse', startDate: '2026-10-01' });
+  assertEqual(store.accountsById.get('A').name, 'Caisse');
+});
+
+test('store: reorder swaps neighbours among active items of the same kind', async () => {
+  const { store } = await makeStore();
+  await store.reorder('accounts', 'B', -1);
+  assertDeepEqual(store.state.accounts.filter((a) => !a.archived).sort((x, y) => x.order - y.order).map((a) => a.id), ['B', 'A']);
+  await store.reorder('accounts', 'B', -1);
+  assertDeepEqual(store.state.accounts.filter((a) => !a.archived).sort((x, y) => x.order - y.order).map((a) => a.id), ['B', 'A']);
+  await store.reorder('categories', 'fees', -1);
+  const expenses = store.state.categories.filter((c) => c.kind === 'expense').sort((x, y) => x.order - y.order).map((c) => c.id);
+  assertDeepEqual(expenses, ['food', 'fees', 'fuel']);
+});
+
+test('store: categories are validated, and Frais cannot be archived', async () => {
+  const { store } = await makeStore();
+  await assertRejects(() => store.saveCategory({ name: '', kind: 'expense', emoji: '⛽' }), 'Donnez un nom à la catégorie.');
+  const c = await store.saveCategory({ name: 'Carburant moto', kind: 'expense', emoji: '' });
+  assertDeepEqual([c.emoji, c.order, c.archived], ['🏷️', 3, false]);
+  await assertRejects(() => store.archiveCategory('fees'), 'La catégorie Frais ne peut pas être archivée.');
+  await store.archiveCategory(c.id);
+  assertTrue(store.categoriesById.get(c.id).archived);
+  await store.unarchive('categories', c.id);
+  assertEqual(store.categoriesById.get(c.id).archived, false);
+});
+
 test('store: an unavailable storage gives a StorageError', async () => {
   const broken = new Store({ open: async () => { throw new Error('blocked'); } });
   const err = await assertRejects(() => broken.load(), "Impossible d'accéder au stockage de l'appareil.");

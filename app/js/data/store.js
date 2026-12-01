@@ -304,6 +304,49 @@ export class Store {
 
   // ---- recurring ---------------------------------------------------------------------------
 
+  async saveRecurring(input) {
+    const type = ['expense', 'income', 'transfer'].includes(input.type) ? input.type : 'expense';
+    if (!isAmount(input.amount)) throw new ValidationError('Saisissez un montant supérieur à zéro.');
+    const accounts = this.accountsById;
+    const ids = type === 'transfer' ? [input.accountId, input.toAccountId] : [input.accountId];
+    if (ids.some((id) => !id || !accounts.get(id))) throw new ValidationError('Choisissez un compte.');
+    if (ids.some((id) => accounts.get(id).archived)) throw new ValidationError('Ce compte est archivé.');
+    if (type === 'transfer' && input.accountId === input.toAccountId) throw new ValidationError('Choisissez deux comptes différents.');
+    if (type !== 'transfer') {
+      const c = this.categoriesById.get(input.categoryId);
+      if (!c || c.kind !== type) {
+        throw new ValidationError(type === 'expense' ? 'Choisissez une catégorie de dépense.' : "Choisissez une catégorie d'entrée.");
+      }
+    }
+    const freq = ['monthly', 'weekly', 'yearly'].includes(input.freq) ? input.freq : 'monthly';
+    const inRange = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
+    if (freq !== 'weekly' && !inRange(input.day, 1, 31)) throw new ValidationError('Choisissez un jour entre 1 et 31.');
+    if (freq === 'weekly' && !inRange(input.weekday, 1, 7)) throw new ValidationError('Choisissez un jour de la semaine.');
+    if (freq === 'yearly' && !inRange(input.month, 1, 12)) throw new ValidationError('Choisissez un mois.');
+    if (!isValidISODate(input.startDate)) throw new ValidationError('Date invalide.');
+    if (input.endDate && (!isValidISODate(input.endDate) || input.endDate < input.startDate)) {
+      throw new ValidationError('La date de fin doit suivre la date de début.');
+    }
+    const existing = input.id ? this.find('recurring', input.id) : null;
+    return this.upsert('recurring', {
+      ...(existing || { active: true }),
+      type, amount: input.amount, accountId: input.accountId,
+      toAccountId: type === 'transfer' ? input.toAccountId : undefined,
+      categoryId: type === 'transfer' ? undefined : input.categoryId,
+      note: String(input.note || '').trim(), freq,
+      day: freq === 'weekly' ? undefined : input.day,
+      weekday: freq === 'weekly' ? input.weekday : undefined,
+      month: freq === 'yearly' ? input.month : undefined,
+      startDate: input.startDate, endDate: input.endDate || undefined,
+      active: input.active ?? (existing ? existing.active : true),
+    });
+  }
+
+  async deleteRecurring(id) {
+    this.find('recurring', id);
+    await this.remove('recurring', id);
+  }
+
   checkOldest(rule, date) {
     const due = dueOccurrences(rule, this.today());
     if (due[0] !== date) throw new ValidationError("Traitez d'abord l'échéance la plus ancienne.");

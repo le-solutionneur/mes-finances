@@ -34,6 +34,14 @@ export function dueOccurrences(rule, today) {
   return occurrencesBetween(rule, after, today);
 }
 
+// The occurrence to deal with next: the oldest one still due, otherwise the next one to come (or null).
+export function nextOccurrence(rule, today) {
+  const due = dueOccurrences(rule, today);
+  if (due.length) return due[0];
+  const after = rule.lastHandledDate && rule.lastHandledDate > today ? rule.lastHandledDate : today;
+  return occurrencesBetween(rule, after, addDays(after, 400))[0] || null;
+}
+
 export function pendingList(rules, today) {
   const items = [];
   for (const rule of rules) {

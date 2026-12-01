@@ -1,5 +1,5 @@
 import { test, assertEqual, assertDeepEqual } from './runner.js';
-import { occurrencesBetween, dueOccurrences, pendingList, describeRule } from '../app/js/logic/recurring.js';
+import { occurrencesBetween, dueOccurrences, pendingList, describeRule, nextOccurrence } from '../app/js/logic/recurring.js';
 
 test('recurring: monthly day 31 is clamped to short months', () => {
   const m31 = { freq: 'monthly', day: 31, startDate: '2026-01-15', active: true };
@@ -39,6 +39,14 @@ test('recurring: pendingList gives the oldest due date per rule', () => {
     { ruleId: 'r1', date: '2026-09-05', count: 3 },
     { ruleId: 'r2', date: '2026-11-02', count: 6 },
   ]);
+});
+
+test('recurring: nextOccurrence is the oldest due date, else the next one to come', () => {
+  assertEqual(nextOccurrence(rent, '2026-12-10'), '2026-09-05');
+  const open = { ...rent, endDate: undefined, lastHandledDate: '2026-12-05' };
+  assertEqual(nextOccurrence(open, '2026-12-10'), '2027-01-05');
+  assertEqual(nextOccurrence({ ...rent, lastHandledDate: '2026-11-05' }, '2026-12-10'), null);
+  assertEqual(nextOccurrence({ ...open, startDate: '2027-03-01', lastHandledDate: undefined }, '2026-12-10'), '2027-03-05');
 });
 
 test('recurring: describeRule in French', () => {

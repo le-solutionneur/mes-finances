@@ -246,6 +246,26 @@ test('store: categories are validated, and Frais cannot be archived', async () =
   assertEqual(store.categoriesById.get(c.id).archived, false);
 });
 
+test('store: recurring rules are validated and keep their progress when edited', async () => {
+  const { store } = await makeStore();
+  const base = { type: 'expense', amount: 75000, accountId: 'A', categoryId: 'food', note: 'Loyer', freq: 'monthly', day: 1, startDate: '2026-12-01' };
+  await assertRejects(() => store.saveRecurring({ ...base, amount: 0 }), 'Saisissez un montant supérieur à zéro.');
+  await assertRejects(() => store.saveRecurring({ ...base, accountId: 'C' }), 'Ce compte est archivé.');
+  await assertRejects(() => store.saveRecurring({ ...base, categoryId: 'salary' }), 'Choisissez une catégorie de dépense.');
+  await assertRejects(() => store.saveRecurring({ ...base, day: 32 }), 'Choisissez un jour entre 1 et 31.');
+  await assertRejects(() => store.saveRecurring({ ...base, freq: 'weekly', weekday: 0 }), 'Choisissez un jour de la semaine.');
+  await assertRejects(() => store.saveRecurring({ ...base, freq: 'yearly', month: 13 }), 'Choisissez un mois.');
+  await assertRejects(() => store.saveRecurring({ ...base, endDate: '2026-11-30' }), 'La date de fin doit suivre la date de début.');
+  await assertRejects(() => store.saveRecurring({ ...base, type: 'transfer', toAccountId: 'A', categoryId: undefined }), 'Choisissez deux comptes différents.');
+  const rule = await store.saveRecurring(base);
+  assertDeepEqual([rule.active, rule.note, rule.lastHandledDate], [true, 'Loyer', undefined]);
+  await store.upsert('recurring', { ...rule, lastHandledDate: '2026-12-01' });
+  const edited = await store.saveRecurring({ ...rule, amount: 80000 });
+  assertDeepEqual([edited.amount, edited.lastHandledDate], [80000, '2026-12-01']);
+  await store.deleteRecurring(rule.id);
+  assertEqual(store.state.recurring.filter((r) => r.id === rule.id).length, 0);
+});
+
 test('store: an unavailable storage gives a StorageError', async () => {
   const broken = new Store({ open: async () => { throw new Error('blocked'); } });
   const err = await assertRejects(() => broken.load(), "Impossible d'accéder au stockage de l'appareil.");

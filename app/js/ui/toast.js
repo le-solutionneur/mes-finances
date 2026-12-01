@@ -14,7 +14,6 @@ export function showToast(message, { actionLabel, onAction, duration = 5000 } = 
     if (current && current.el === el) current = null;
   }
   document.body.appendChild(el);
-  requestAnimationFrame(() => el.classList.add('show'));
   timer = setTimeout(close, duration);
   current = { el, close };
   return current;

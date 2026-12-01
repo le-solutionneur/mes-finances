@@ -45,6 +45,9 @@ const ctx = {
     if (location.hash === hash) scheduleRender();
     else location.hash = hash;
   },
+  refresh() {
+    scheduleRender();
+  },
   async openEntry(options = {}) {
     const mod = await import('./ui/views/entry.js').catch(() => null);
     if (mod) mod.openEntrySheet(ctx, options);

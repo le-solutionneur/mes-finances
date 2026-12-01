@@ -15,3 +15,4 @@ import './db.test.js';
 import './backup.test.js';
 import './xlsx.test.js';
 import './dom.test.js';
+import './entry.test.js';

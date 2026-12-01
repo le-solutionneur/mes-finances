@@ -25,7 +25,6 @@ export function openSheet({ title, content, onClose }) {
   document.addEventListener('keydown', onKey);
   document.body.appendChild(backdrop);
   document.body.classList.add('no-scroll');
-  requestAnimationFrame(() => backdrop.classList.add('open'));
   return {
     close,
     panel,

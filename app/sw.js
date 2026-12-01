@@ -34,6 +34,10 @@ const ASSETS = [
   'js/ui/dom.js',
   'js/ui/toast.js',
   'js/ui/sheet.js',
+  'js/ui/common.js',
+  'js/ui/keypad.js',
+  'js/ui/views/onboarding.js',
+  'js/ui/views/entry.js',
 ];
 
 self.addEventListener('install', (event) => {

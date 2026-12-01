@@ -3,3 +3,5 @@ import './runner.test.js';
 import './money.test.js';
 import './dates.test.js';
 import './ids.test.js';
+import './balances.test.js';
+import './validate.test.js';

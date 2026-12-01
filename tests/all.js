@@ -13,3 +13,4 @@ import './stats.test.js';
 import './store.test.js';
 import './db.test.js';
 import './backup.test.js';
+import './xlsx.test.js';

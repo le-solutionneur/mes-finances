@@ -45,3 +45,50 @@ export function pick(obj, keys) {
 export function expense(id, categoryId, amount, date, extra = {}) {
   return tx({ id, type: 'expense', accountId: 'A', categoryId, amount, date, ...extra });
 }
+
+export function fixtureState() {
+  return {
+    accounts: fixtureAccounts(),
+    categories: fixtureCategories(),
+    transactions: fixtureTransactions(),
+    budgets: [{ id: 'b1', categoryId: 'food', month: '2026-11', amount: 50000 }],
+    recurring: [],
+    goals: [{ id: 'g1', name: 'Fête', emoji: '🎉', target: 300000, deadline: '2027-05-31', archived: false }],
+    goalMoves: [{ id: 'm1', goalId: 'g1', amount: 100000, direction: 'in', date: '2026-11-03' }],
+    debts: [{ id: 'd1', direction: 'lent', person: 'Paul', amount: 5000, date: '2026-11-20', dueDate: '2026-12-20', affectsAccounts: true, accountId: 'A' }],
+    meta: {},
+  };
+}
+
+// Readers for "stored" (uncompressed) zip archives, used to inspect generated .xlsx files.
+function u16(b, o) { return b[o] | (b[o + 1] << 8); }
+function u32(b, o) { return (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0; }
+
+function zipEntries(bytes) {
+  const eocd = bytes.length - 22;
+  const count = u16(bytes, eocd + 10);
+  let p = u32(bytes, eocd + 16);
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const n = u16(bytes, p + 28);
+    const e = u16(bytes, p + 30);
+    const c = u16(bytes, p + 32);
+    out.push({
+      name: new TextDecoder().decode(bytes.slice(p + 46, p + 46 + n)),
+      size: u32(bytes, p + 24),
+      offset: u32(bytes, p + 42),
+    });
+    p += 46 + n + e + c;
+  }
+  return out;
+}
+
+export function listZipNames(bytes) {
+  return zipEntries(bytes).map((e) => e.name);
+}
+
+export function readZipText(bytes, name) {
+  const entry = zipEntries(bytes).find((e) => e.name === name);
+  const start = entry.offset + 30 + u16(bytes, entry.offset + 26) + u16(bytes, entry.offset + 28);
+  return new TextDecoder().decode(bytes.slice(start, start + entry.size));
+}

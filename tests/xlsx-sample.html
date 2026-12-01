@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="fr">
+<head><meta charset="utf-8"><title>Échantillon Excel</title></head>
+<body>
+  <p id="status">Génération…</p>
+  <script type="module">
+    import { fixtureState } from './fixtures.js';
+    import { workbookSheets } from '../app/js/io/export.js';
+    import { buildXlsx } from '../app/js/io/xlsx.js';
+    const bytes = buildXlsx(workbookSheets(fixtureState(), null, { budgetMonth: '2026-11', today: '2026-12-01' }));
+    let bin = '';
+    for (const b of bytes) bin += String.fromCharCode(b);
+    await fetch('/__results', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ passed: 1, failed: 0, failures: [], xlsx: btoa(bin) }),
+    });
+    document.getElementById('status').textContent = 'Envoyé.';
+  </script>
+</body>
+</html>

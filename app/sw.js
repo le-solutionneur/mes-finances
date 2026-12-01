@@ -49,6 +49,9 @@ const ASSETS = [
   'js/ui/views/debts.js',
   'js/ui/charts.js',
   'js/ui/views/stats.js',
+  'js/ui/views/backup.js',
+  'js/ui/views/reminder.js',
+  'js/ui/views/settings.js',
 ];
 
 self.addEventListener('install', (event) => {

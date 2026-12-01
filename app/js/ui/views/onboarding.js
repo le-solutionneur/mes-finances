@@ -1,6 +1,7 @@
 // First launch (spec §5.1): welcome → accounts with their current balance → categories → home.
 import { h } from '../dom.js';
 import { field, amountInput, errorBox, activeCategories } from '../common.js';
+import { restoreInput } from './backup.js';
 import { ACCOUNT_TYPES, ACCOUNT_COLORS } from '../../data/defaults.js';
 import { parseAmount } from '../../logic/money.js';
 import { isValidISODate } from '../../logic/dates.js';
@@ -41,6 +42,8 @@ function go(ctx, step) {
 }
 
 function welcome(ctx) {
+  const errors = errorBox();
+  const fileInput = restoreInput(ctx, errors);
   return h('div', { class: 'stack', style: { paddingTop: '8vh' } },
     h('div', { style: { fontSize: '56px', textAlign: 'center' }, 'aria-hidden': 'true' }, '💰'),
     h('h1', { style: { textAlign: 'center' } }, 'Bienvenue dans Mes Finances'),
@@ -48,6 +51,9 @@ function welcome(ctx) {
       'Notez vos dépenses et vos entrées en quelques secondes, et sachez toujours où vous en êtes. '
       + 'Vos données restent sur cet appareil.'),
     h('button', { class: 'btn primary block', type: 'button', onClick: () => go(ctx, 1) }, 'Commencer'),
+    errors.el,
+    fileInput,
+    h('button', { class: 'btn secondary block', type: 'button', onClick: () => fileInput.click() }, "J'ai une sauvegarde à restaurer"),
     h('button', { class: 'btn ghost block', type: 'button', onClick: () => skip(ctx) }, 'Passer'));
 }
 

@@ -43,3 +43,10 @@ export function useCommand<I, R>(command: Command<I, R>) {
     },
   });
 }
+
+// Inside the app shell the data is always loaded (the root route waits for it).
+export function useData(): FinanceData {
+  const { data } = useFinanceData();
+  if (!data) throw new Error('Données non chargées');
+  return data;
+}

@@ -20,12 +20,12 @@
     "types": [
       "vite/client",
       "vite-plugin-pwa/react",
-      "vitest/globals"
+      "vitest/globals",
+      "node"
     ],
-    "baseUrl": ".",
     "paths": {
       "@/*": [
-        "src/*"
+        "./src/*"
       ]
     }
   },

@@ -1,0 +1,66 @@
+// Form controls (UI only). Inputs are controlled by the hooks that own the form state.
+import type { InputHTMLAttributes, ReactNode } from 'react';
+import { cx } from '@/shared/components/ui';
+import { optionsWithCurrent } from '@/shared/lib/options';
+
+const inputCls = 'min-h-12 w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-base focus:border-transparent focus:outline-2 focus:outline-primary';
+
+export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <label className="flex flex-col gap-1.5">
+      <span className="text-sm font-semibold text-muted">{label}</span>
+      {children}
+      {hint && <small className="text-muted">{hint}</small>}
+    </label>
+  );
+}
+
+// Same look as Field, but not a <label>: a label would forward taps on its text to the first chip.
+export function Group({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-col gap-1.5">
+      <span className="text-sm font-semibold text-muted">{label}</span>
+      {children}
+      {hint && <small className="text-muted">{hint}</small>}
+    </div>
+  );
+}
+
+export function TextInput({ value, onChange, className, ...props }: Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange'> & { value: string; onChange: (v: string) => void }) {
+  return <input type="text" {...props} value={value} onChange={(e) => onChange(e.target.value)} className={cx(inputCls, className)} />;
+}
+
+export function DateInput({ value, onChange, ...props }: Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'type'> & { value: string; onChange: (v: string) => void }) {
+  return <input type="date" {...props} value={value} onChange={(e) => e.target.value !== undefined && onChange(e.target.value)} className={inputCls} />;
+}
+
+// Keeps digits only (and an optional leading minus), 12 digits at most.
+export function AmountInput({ value, onChange, allowNegative, placeholder = '0' }: { value: string; onChange: (v: string) => void; allowNegative?: boolean; placeholder?: string }) {
+  return (
+    <input type="text" inputMode="numeric" autoComplete="off" placeholder={placeholder} value={value} className={cx(inputCls, 'tabular')}
+      onChange={(e) => {
+        const neg = !!allowNegative && e.target.value.trim().startsWith('-');
+        onChange((neg ? '-' : '') + e.target.value.replace(/\D/g, '').slice(0, 12));
+      }} />
+  );
+}
+
+// A select always shows its real value: « Choisir… » when the value is not among the options.
+export function SelectInput<T extends string | number>({ value, options, onChange, label }: { value: T | '' | undefined; options: { value: T; label: string }[]; onChange: (v: string) => void; label?: string }) {
+  return (
+    <select aria-label={label} className={inputCls} value={String(value ?? '')} onChange={(e) => onChange(e.target.value)}>
+      {optionsWithCurrent(options, value).map((o) => <option key={String(o.value)} value={String(o.value)}>{o.label}</option>)}
+    </select>
+  );
+}
+
+export function ColorPicker({ colors, value, onChange }: { colors: string[]; value?: string; onChange: (c: string) => void }) {
+  return (
+    <div role="group" aria-label="Couleur" className="flex flex-wrap gap-2.5">
+      {colors.map((c) => (
+        <button key={c} type="button" aria-label={c} aria-pressed={c === value} onClick={() => onChange(c)}
+          className={cx('h-9 w-9 rounded-full border-[3px]', c === value ? 'border-ink' : 'border-transparent')} style={{ background: c }} />
+      ))}
+    </div>
+  );
+}

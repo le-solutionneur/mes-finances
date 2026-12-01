@@ -375,6 +375,18 @@ export class Store {
 
   // ---- goals -------------------------------------------------------------------------------
 
+  async saveGoal(input) {
+    const name = String(input.name || '').trim();
+    if (!name) throw new ValidationError("Donnez un nom à l'objectif.");
+    if (!isAmount(input.target)) throw new ValidationError('Saisissez un montant supérieur à zéro.');
+    if (input.deadline && !isValidISODate(input.deadline)) throw new ValidationError('Date invalide.');
+    const existing = input.id ? this.find('goals', input.id) : null;
+    return this.upsert('goals', {
+      ...(existing || { archived: false }),
+      name, emoji: String(input.emoji || '').trim() || '🎯', target: input.target, deadline: input.deadline || undefined,
+    });
+  }
+
   async addGoalMove(goalId, direction, amount, date, note = '') {
     this.find('goals', goalId);
     if (!isAmount(amount)) throw new ValidationError('Saisissez un montant supérieur à zéro.');

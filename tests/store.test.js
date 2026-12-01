@@ -266,6 +266,17 @@ test('store: recurring rules are validated and keep their progress when edited',
   assertEqual(store.state.recurring.filter((r) => r.id === rule.id).length, 0);
 });
 
+test('store: goals are validated', async () => {
+  const { store } = await makeStore();
+  await assertRejects(() => store.saveGoal({ name: ' ', target: 1000 }), "Donnez un nom à l'objectif.");
+  await assertRejects(() => store.saveGoal({ name: 'Moto', target: 0 }), 'Saisissez un montant supérieur à zéro.');
+  await assertRejects(() => store.saveGoal({ name: 'Moto', target: 1000, deadline: '2026-02-30' }), 'Date invalide.');
+  const g = await store.saveGoal({ name: ' Moto ', emoji: '', target: 450000, deadline: '2027-06-30' });
+  assertDeepEqual([g.name, g.emoji, g.target, g.deadline, g.archived], ['Moto', '🎯', 450000, '2027-06-30', false]);
+  const edited = await store.saveGoal({ ...g, target: 500000, deadline: '' });
+  assertDeepEqual([edited.target, edited.deadline], [500000, undefined]);
+});
+
 test('store: an unavailable storage gives a StorageError', async () => {
   const broken = new Store({ open: async () => { throw new Error('blocked'); } });
   const err = await assertRejects(() => broken.load(), "Impossible d'accéder au stockage de l'appareil.");

@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from './index';
+import { IconClose } from './icons';
 
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const close = useRef(onClose);
@@ -17,13 +18,13 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   }, []);
   useEffect(() => () => { setTimeout(() => { if (!document.querySelector('[data-sheet]')) document.body.style.overflow = ''; }); }, []);
   return createPortal(
-    <div data-sheet className="animate-fade-in fixed inset-0 z-40 flex items-end justify-center bg-black/45" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div data-sheet className="animate-fade-in fixed inset-0 z-40 flex items-end justify-center bg-black/50 backdrop-blur-[3px]" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div role="dialog" aria-modal="true" aria-label={title}
-        className="animate-slide-up max-h-[94dvh] w-full max-w-[640px] overflow-y-auto overscroll-contain rounded-t-[20px] bg-surface px-4 pt-1.5 pb-[calc(16px+env(safe-area-inset-bottom))]">
-        <div aria-hidden="true" className="mx-auto mt-1 mb-1.5 h-[5px] w-10 rounded bg-line" />
+        className="animate-slide-up max-h-[94dvh] w-full max-w-[640px] overflow-y-auto overscroll-contain rounded-t-[30px] border-t border-line bg-surface px-4 pt-1.5 pb-[calc(16px+env(safe-area-inset-bottom))]">
+        <div aria-hidden="true" className="mx-auto mt-1.5 mb-1 h-[5px] w-11 rounded-full bg-line" />
         <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">{title}</h2>
-          <button type="button" aria-label="Fermer" onClick={onClose} className="min-h-11 min-w-11 rounded-xl text-xl">✕</button>
+          <h2 className="font-display text-[21px] font-bold tracking-tight">{title}</h2>
+          <button type="button" aria-label="Fermer" onClick={onClose} className="press grid h-10 w-10 place-items-center rounded-full bg-surface-2"><IconClose size={18} /></button>
         </div>
         {children}
       </div>
@@ -55,10 +56,10 @@ export function OverlayProvider({ children }: { children: ReactNode }) {
     <OverlayContext.Provider value={{ toast: showToast, confirm: askConfirm }}>
       {children}
       {toast && (
-        <div key={toast.key} role="status" className="animate-fade-in fixed bottom-[calc(82px+env(safe-area-inset-bottom))] left-1/2 z-60 flex max-w-[calc(100vw-32px)] -translate-x-1/2 items-center gap-3 rounded-xl bg-[#1f262d] py-2.5 pr-3 pl-4 text-white shadow-lg">
+        <div key={toast.key} role="status" className="animate-rise fixed bottom-[calc(92px+env(safe-area-inset-bottom))] left-1/2 z-60 flex max-w-[calc(100vw-32px)] -translate-x-1/2 items-center gap-3 rounded-full border border-white/10 bg-[#141925]/95 py-2 pr-2 pl-5 font-semibold text-white shadow-[0_16px_40px_-12px_rgba(0,0,0,0.6)] backdrop-blur-md">
           <span>{toast.message}</span>
           {toast.options.actionLabel && (
-            <button type="button" className="min-h-9 font-bold text-[#7fe3d6]" onClick={() => { setToast(null); toast.options.onAction?.(); }}>{toast.options.actionLabel}</button>
+            <button type="button" className="min-h-9 rounded-full bg-white/10 px-3.5 font-bold text-[#6af5be]" onClick={() => { setToast(null); toast.options.onAction?.(); }}>{toast.options.actionLabel}</button>
           )}
         </div>
       )}

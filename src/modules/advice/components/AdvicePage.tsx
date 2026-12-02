@@ -42,7 +42,7 @@ export function BeforeInvesting() {
         <div className="mb-1.5 text-sm font-semibold text-muted">Repères généraux</div>
         <ul className="flex list-disc flex-col gap-1 pl-5 text-[15px]">{PRINCIPLES.map((p) => <li key={p}>{p}</li>)}</ul>
       </div>
-      <p className="rounded-xl bg-surface-2 p-3 text-sm">Avant de choisir un produit, demande l'avis d'un conseiller agréé (banque, société de bourse agréée). Ces repères sont généraux et ne constituent pas un conseil en placement.</p>
+      <p className="rounded-2xl bg-surface-2 p-3.5 text-sm">Avant de choisir un produit, demande l'avis d'un conseiller agréé (banque, société de bourse agréée). Ces repères sont généraux et ne constituent pas un conseil en placement.</p>
     </Card>
   );
 }

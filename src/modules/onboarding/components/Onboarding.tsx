@@ -14,10 +14,10 @@ export function Onboarding() {
   if (o.step === 0) {
     return (
       <Page>
-        <div className="flex flex-col gap-3 pt-[8vh]">
-          <div aria-hidden="true" className="text-center text-6xl">💰</div>
-          <h1 className="text-center text-2xl font-bold">Bienvenue dans Mes Finances</h1>
-          <p className="text-center text-muted">Note tes dépenses et tes entrées en quelques secondes, et sache toujours où tu en es. Tes données restent sur cet appareil.</p>
+        <div className="flex flex-col gap-3 pt-[6vh]">
+          <div aria-hidden="true" className="hero-card mx-auto mb-3 grid h-24 w-24 place-items-center rounded-[30px] text-5xl">💰</div>
+          <h1 className="text-center font-display text-[34px] leading-[1.05] font-bold tracking-[-0.03em]">Bienvenue dans<br />Mes Finances</h1>
+          <p className="mb-3 text-center text-[16px] leading-relaxed text-muted">Note tes dépenses et tes entrées en quelques secondes, et sache toujours où tu en es. Tes données restent sur cet appareil.</p>
           <Button block onClick={() => o.goTo(1)}>Commencer</Button>
           <RestoreButton label="J'ai une sauvegarde à restaurer" />
           <Button variant="ghost" block onClick={o.skip}>Passer</Button>
@@ -31,7 +31,7 @@ export function Onboarding() {
     return (
       <Page>
         <div className="flex flex-col gap-3">
-          <h1 className="text-2xl font-bold">Tes comptes</h1>
+          <h1 className="font-display text-[30px] font-bold tracking-[-0.02em]">Tes comptes</h1>
           <p className="text-muted">Espèces, Mobile Money, banque… Indique ce que tu as sur chacun aujourd'hui. Les opérations plus anciennes ne sont pas à saisir : elles sont déjà comprises dans ce solde.</p>
           <ErrorText message={o.error} />
           {o.rows.map((r, i) => (
@@ -42,7 +42,7 @@ export function Onboarding() {
                 <Field label="Solde actuel (FCFA)"><AmountInput value={r.balance} onChange={(v) => o.updateRow(i, { balance: v })} /></Field>
                 <Field label="À la date du"><DateInput value={r.startDate} max={o.today} onChange={(v) => o.updateRow(i, { startDate: v })} /></Field>
               </div>
-              {o.rows.length > 1 && <button type="button" className="min-h-11 text-left font-semibold text-primary" onClick={() => o.removeRow(i)}>Retirer ce compte</button>}
+              {o.rows.length > 1 && <button type="button" className="min-h-11 text-left font-bold text-danger" onClick={() => o.removeRow(i)}>Retirer ce compte</button>}
             </Card>
           ))}
           <Button variant="ghost" block onClick={o.addRow}>+ Ajouter un compte</Button>
@@ -58,7 +58,7 @@ export function Onboarding() {
   return (
     <Page>
       <div className="flex flex-col gap-3">
-        <h1 className="text-2xl font-bold">Tes catégories</h1>
+        <h1 className="font-display text-[30px] font-bold tracking-[-0.02em]">Tes catégories</h1>
         <p className="text-muted">Voici les catégories proposées. Tu pourras les modifier à tout moment dans Plus → Catégories.</p>
         <h3 className="text-sm font-semibold uppercase text-muted">Dépenses</h3>{list('expense')}
         <h3 className="text-sm font-semibold uppercase text-muted">Entrées</h3>{list('income')}

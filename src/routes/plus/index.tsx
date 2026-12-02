@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { Card } from '@/shared/components/ui';
 import { Page, PageHeader } from '@/shared/components/layout';
+import { IconChevron } from '@/shared/components/ui/icons';
 
 export const Route = createFileRoute('/plus/')({ component: More });
 
@@ -23,13 +24,13 @@ function More() {
       <PageHeader title="Plus" />
       <Card tight>
         {ENTRIES.map((e) => (
-          <Link key={e.to} to={e.to} className="flex min-h-14 items-center gap-3 border-b border-line px-4 py-2 last:border-b-0">
-            <span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-xl bg-primary-soft text-xl">{e.emoji}</span>
+          <Link key={e.to} to={e.to} className="flex min-h-[64px] items-center gap-3.5 border-b border-line px-4 py-2.5 last:border-b-0">
+            <span aria-hidden="true" className="grid h-11 w-11 place-items-center rounded-[15px] bg-surface-2 text-xl">{e.emoji}</span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-semibold">{e.title}</span>
+              <span className="block truncate font-bold tracking-tight">{e.title}</span>
               <span className="block truncate text-[13px] text-muted">{e.sub}</span>
             </span>
-            <span aria-hidden="true" className="text-muted">›</span>
+            <IconChevron size={18} className="text-muted" />
           </Link>
         ))}
       </Card>

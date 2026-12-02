@@ -24,7 +24,7 @@ export function ReminderGuide() {
       <Card className="flex flex-col gap-3">
         <SectionTitle>Sur Android ou ordinateur</SectionTitle>
         <p className="text-sm text-muted">Cette adresse ouvre directement la saisie (raccourci, favori, rappel avec lien) :</p>
-        <code className="block rounded-xl bg-surface-2 p-2.5 break-all">{url}</code>
+        <code className="block rounded-2xl bg-surface-2 p-3 break-all">{url}</code>
         <Button variant="secondary" block onClick={async () => {
           try { await navigator.clipboard.writeText(url); toast('Adresse copiée.'); } catch { toast("Copie impossible : sélectionne l'adresse à la main."); }
         }}>Copier l'adresse</Button>

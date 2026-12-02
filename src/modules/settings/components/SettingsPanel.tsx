@@ -42,7 +42,7 @@ export function SettingsPanel() {
         <SectionTitle>Données</SectionTitle>
         <p>{s.counts.accounts} compte{s.counts.accounts > 1 ? 's' : ''}, {s.counts.transactions} opération{s.counts.transactions > 1 ? 's' : ''}, stockées uniquement sur cet appareil.</p>
         <p className="text-sm">Stockage : <span className="text-muted">{s.persisted}</span></p>
-        <Link to="/plus/sauvegarde" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-surface-2 font-semibold">Sauvegarde & export</Link>
+        <Link to="/plus/sauvegarde" className="press inline-flex min-h-[52px] items-center justify-center rounded-2xl bg-surface-2 font-bold">Sauvegarde & export</Link>
       </Card>
       <Card className="flex flex-col gap-3">
         <SectionTitle>Zone sensible</SectionTitle>

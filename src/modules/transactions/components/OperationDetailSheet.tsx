@@ -21,7 +21,7 @@ export function OperationDetailSheet({ tx, onClose }: { tx: Transaction; onClose
         <p className="text-muted">{account?.name ?? ''} · {formatDateFr(tx.date)}{tx.note ? ` · ${tx.note}` : ''}</p>
         <ErrorText message={remove.error} />
         {isDebt ? (
-          <Link to="/plus/prets" onClick={onClose} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-primary font-semibold text-on-primary">Gérer dans Prêts & emprunts</Link>
+          <Link to="/plus/prets" onClick={onClose} className="press bg-cta inline-flex min-h-[52px] items-center justify-center rounded-2xl px-5 font-bold">Gérer dans Prêts & emprunts</Link>
         ) : (
           <Button variant="danger" block onClick={async () => {
             if (!(await confirm({ title: 'Supprimer la correction ?', message: 'Le solde du compte sera recalculé sans elle.', confirmLabel: 'Supprimer', danger: true }))) return;

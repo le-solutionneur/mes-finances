@@ -3,12 +3,12 @@ import type { InputHTMLAttributes, ReactNode } from 'react';
 import { cx } from '@/shared/components/ui';
 import { optionsWithCurrent } from '@/shared/lib/options';
 
-const inputCls = 'min-h-12 w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-base focus:border-transparent focus:outline-2 focus:outline-primary';
+const inputCls = 'min-h-[52px] w-full rounded-2xl border border-line bg-surface-2 px-4 py-2.5 text-base font-semibold focus:border-transparent focus:bg-surface focus:outline-2 focus:outline-primary';
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="text-sm font-semibold text-muted">{label}</span>
+      <span className="text-[13px] font-bold text-muted">{label}</span>
       {children}
       {hint && <small className="text-muted">{hint}</small>}
     </label>
@@ -19,7 +19,7 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 export function Group({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <div role="group" aria-label={label} className="flex flex-col gap-1.5">
-      <span className="text-sm font-semibold text-muted">{label}</span>
+      <span className="text-[13px] font-bold text-muted">{label}</span>
       {children}
       {hint && <small className="text-muted">{hint}</small>}
     </div>

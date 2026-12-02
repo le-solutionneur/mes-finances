@@ -40,7 +40,7 @@ export function EntrySheet({ data, options, onClose }: { data: FinanceData; opti
   if (!e.accounts.length && !editing) {
     return (
       <Sheet title="Nouvelle opération" onClose={onClose}>
-        <EmptyState emoji="👛" action={<a className="inline-flex min-h-12 items-center rounded-xl bg-primary px-4 font-semibold text-on-primary" href="#/plus/comptes" onClick={onClose}>Créer un compte</a>}>
+        <EmptyState emoji="👛" action={<a className="press bg-cta inline-flex min-h-[52px] items-center justify-center rounded-2xl px-5 font-bold" href="#/plus/comptes" onClick={onClose}>Créer un compte</a>}>
           Crée d'abord un compte pour saisir des opérations.
         </EmptyState>
       </Sheet>
@@ -67,16 +67,16 @@ export function EntrySheet({ data, options, onClose }: { data: FinanceData; opti
             <div className="grid grid-cols-4 gap-2">
               {e.categories.list.map((c) => (
                 <button key={c.id} type="button" aria-pressed={c.id === form.categoryId} onClick={() => e.set({ categoryId: c.id })}
-                  className={cx('flex min-h-[58px] flex-col items-center justify-center gap-0.5 rounded-2xl border px-0.5 py-1.5',
-                    c.id === form.categoryId ? 'border-primary bg-primary-soft' : 'border-transparent bg-surface-2')}>
+                  className={cx('press flex min-h-[62px] flex-col items-center justify-center gap-1 rounded-[18px] px-0.5 py-1.5 transition-colors',
+                    c.id === form.categoryId ? 'bg-ink text-bg' : 'bg-surface-2')}>
                   <span aria-hidden="true" className="text-[22px] leading-none">{c.emoji}</span>
-                  <span className={cx('line-clamp-2 text-center text-[11px] leading-tight', c.id === form.categoryId ? 'font-semibold text-primary-strong' : 'text-muted')}>{c.name}</span>
+                  <span className={cx('line-clamp-2 text-center text-[11px] leading-tight', c.id === form.categoryId ? 'font-bold' : 'font-semibold text-muted')}>{c.name}</span>
                 </button>
               ))}
               {e.categories.more && (
-                <button type="button" onClick={e.toggleAll} className="flex min-h-[58px] flex-col items-center justify-center rounded-2xl bg-surface-2">
+                <button type="button" onClick={e.toggleAll} className="press flex min-h-[62px] flex-col items-center justify-center gap-1 rounded-[18px] bg-surface-2">
                   <span aria-hidden="true" className="text-[22px] leading-none">{e.showAll ? '▴' : '⋯'}</span>
-                  <span className="text-[11px] text-muted">{e.showAll ? 'Moins' : 'Toutes'}</span>
+                  <span className="text-[11px] font-semibold text-muted">{e.showAll ? 'Moins' : 'Toutes'}</span>
                 </button>
               )}
             </div>

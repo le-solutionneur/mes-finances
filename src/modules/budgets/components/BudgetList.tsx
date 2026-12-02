@@ -50,7 +50,7 @@ export function BudgetList() {
             <button key={l.categoryId} type="button" disabled={!b.editable} onClick={() => setEdit({ category: l.category, current: l.current })}
               className="flex w-full flex-col gap-2 border-b border-line px-4 py-3 text-left last:border-b-0">
               <div className="flex items-center gap-3">
-                <span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-xl bg-surface-2 text-xl">{l.category.emoji}</span>
+                <span aria-hidden="true" className="grid h-11 w-11 place-items-center rounded-[15px] bg-surface-2 text-xl">{l.category.emoji}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold">{l.category.name}</span>
                   <span className="block text-[13px] text-muted">{formatAmount(l.spent)} / {formatAmount(l.budget)} FCFA · reste <Money value={l.remaining} colored={l.remaining < 0} /></span>

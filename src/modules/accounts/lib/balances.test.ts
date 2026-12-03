@@ -1,6 +1,6 @@
 import { test, assertEqual, assertDeepEqual } from '@/test/assert';
 import { fixtureAccounts, fixtureTransactions } from '@/test/fixtures';
-import { txEffects, accountBalances, totalBalance, periodTotals } from './balances';
+import { txEffects, accountBalances, totalBalance, periodTotals, balanceTrend } from './balances';
 
 test('balances: a transfer moves money from one account to the other', () => {
   const t3 = fixtureTransactions().find((t) => t.id === 't3');
@@ -31,4 +31,16 @@ test('balances: asOf limits the movements and the initial balance', () => {
 test('balances: period totals count only expenses and income', () => {
   assertDeepEqual(periodTotals(fixtureTransactions(), '2026-11-01', '2026-11-30'), { income: 100000, expense: 2500, net: 97500 });
   assertDeepEqual(periodTotals(fixtureTransactions(), '2026-12-01', '2026-12-31'), { income: 0, expense: 0, net: 0 });
+});
+
+test('balances: trend gives the daily total of the last days and the change since the month began', () => {
+  const t = balanceTrend(fixtureAccounts(), fixtureTransactions(), '2026-12-01', 3);
+  assertDeepEqual(t.points, [153500, 153500, 155500]);
+  assertEqual(t.monthDelta, 2000);
+});
+
+test('balances: trend leaves initial balances out of the month change', () => {
+  const t = balanceTrend(fixtureAccounts(), fixtureTransactions(), '2026-11-20', 2);
+  assertDeepEqual(t.points, [158500, 153500]);
+  assertEqual(t.monthDelta, 93500);
 });

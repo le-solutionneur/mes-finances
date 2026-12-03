@@ -21,3 +21,9 @@ export const IconChevron = (p: P) => <Svg strokeWidth={2.1} {...p}><path d="m9.5
 export const IconDelete = (p: P) => <Svg {...p}><path d="M9 5h10a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7z" /><path d="m12 9.5 5 5M17 9.5l-5 5" /></Svg>;
 export const IconUp = (p: P) => <Svg strokeWidth={2.2} {...p}><path d="M7 17 17 7M9 7h8v8" /></Svg>;
 export const IconDown = (p: P) => <Svg strokeWidth={2.2} {...p}><path d="M17 7 7 17M15 17H7V9" /></Svg>;
+export const IconEye = (p: P) => <Svg {...p}><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" /></Svg>;
+export const IconEyeOff = (p: P) => <Svg {...p}><path d="M10 5.8A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.6 3.4M6.2 7.4C3.9 9 2.5 12 2.5 12S6 18.5 12 18.5c1.6 0 3-.4 4.2-1" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M4 4l16 16" /></Svg>;
+export const IconSearch = (p: P) => <Svg strokeWidth={2.1} {...p}><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></Svg>;
+export const IconEdit = (p: P) => <Svg {...p}><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></Svg>;
+export const IconTrash = (p: P) => <Svg {...p}><path d="M4.5 7h15M10 11v6M14 11v6M6.5 7l1 12a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1l1-12M9.5 7V4.5h5V7" /></Svg>;
+export const IconFilterDown = (p: P) => <Svg strokeWidth={2.3} {...p}><path d="m7 10 5 5 5-5" /></Svg>;

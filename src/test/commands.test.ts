@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fixtureAccounts, fixtureCategories, fixtureTransactions } from './fixtures';
 import { createTestStore } from './commandStore';
 import { accountBalances } from '@/modules/accounts/lib/balances';
-import { addTransaction, addTransfer, deleteTransaction, updateTransfer } from '@/modules/transactions/lib/commands';
+import { addTransaction, addTransfer, deleteTransaction, restoreTransactions, updateTransfer, withLinked } from '@/modules/transactions/lib/commands';
 import { adjustBalance, archiveAccount, reorderAccount, saveAccount } from '@/modules/accounts/lib/commands';
 import { archiveCategory, ensureDefaults, reorderCategory, saveCategory, unarchiveCategory } from '@/modules/categories/lib/commands';
 import { setBudget } from '@/modules/budgets/lib/commands';
@@ -103,6 +103,18 @@ describe('transactions', () => {
     const { transfer } = s.run(addTransfer, { fromId: 'B', toId: 'A', amount: 50000, fee: 1000, date: TODAY });
     s.run(deleteTransaction, { id: transfer.id });
     expect(s.state.transactions).toHaveLength(0);
+  });
+
+  it('restoreTransactions puts back a deleted transfer with its fee', () => {
+    const s = createTestStore(seed(), TODAY);
+    const { transfer } = s.run(addTransfer, { fromId: 'B', toId: 'A', amount: 50000, fee: 1000, date: TODAY });
+    const before = accountBalances(s.state.accounts, s.state.transactions);
+    const removed = withLinked(s.state, transfer.id);
+    expect(removed).toHaveLength(2);
+    s.run(deleteTransaction, { id: transfer.id });
+    s.run(restoreTransactions, { txs: removed });
+    expect(s.state.transactions).toHaveLength(2);
+    expect(accountBalances(s.state.accounts, s.state.transactions)).toEqual(before);
   });
 });
 

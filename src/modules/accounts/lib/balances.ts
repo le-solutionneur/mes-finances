@@ -1,5 +1,6 @@
 // Balances are always recomputed from the initial balances and the operations (spec §8).
 import type { Account, Transaction } from '@/shared/lib/finance';
+import { addDays } from '@/shared/lib/dates';
 
 export interface Effect { accountId: string; delta: number }
 
@@ -47,4 +48,30 @@ export function periodTotals(transactions: Transaction[], start: string, end: st
     else if (tx.type === 'expense') expense += tx.amount;
   }
   return { income, expense, net: income - expense };
+}
+
+// Daily total over the last `days` days (today last) and what moved since the 1st of the month.
+// Initial balances count from the start, so opening an account never reads as a gain.
+export function balanceTrend(accounts: Account[], transactions: Transaction[], today: string, days = 30): { points: number[]; monthDelta: number } {
+  const live = new Set(accounts.filter((a) => !a.archived).map((a) => a.id));
+  const first = addDays(today, -(days - 1));
+  const monthStart = `${today.slice(0, 8)}01`;
+  const byDay = new Map<string, number>();
+  let monthDelta = 0;
+  for (const tx of transactions) {
+    if (tx.date > today) continue;
+    let delta = 0;
+    for (const e of txEffects(tx)) if (live.has(e.accountId)) delta += e.delta;
+    if (!delta) continue;
+    if (tx.date >= monthStart) monthDelta += delta;
+    if (tx.date > first) byDay.set(tx.date, (byDay.get(tx.date) ?? 0) + delta);
+  }
+  const points: number[] = [];
+  let value = totalBalance(accounts, transactions, { asOf: today });
+  for (let i = 0; i < days; i++) {
+    const day = addDays(today, -i);
+    points.unshift(value);
+    value -= byDay.get(day) ?? 0;
+  }
+  return { points, monthDelta };
 }

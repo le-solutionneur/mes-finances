@@ -16,7 +16,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'prompt',
-      includeAssets: ['icons/icon-180.png'],
+      includeAssets: ['icons/icon-180.png', 'icons/favicon-64.png'],
       manifest: {
         name: 'Mes Finances',
         short_name: 'Finances',
@@ -33,7 +33,7 @@ export default defineConfig({
           { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,png,svg,webmanifest,woff2}'] },
+      workbox: { globPatterns: ['**/*.{js,css,html,png,svg,webmanifest,woff2}'], globIgnores: ['splash/**'] },
     }),
   ],
   test: {

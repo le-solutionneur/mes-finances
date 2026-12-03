@@ -33,7 +33,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   );
 }
 
-interface ToastOptions { actionLabel?: string; onAction?: () => void; duration?: number }
+interface ToastOptions { actionLabel?: string; onAction?: () => void; duration?: number; success?: boolean }
 interface ConfirmOptions { title: string; message: string; confirmLabel?: string; danger?: boolean }
 interface OverlayApi { toast: (message: string, options?: ToastOptions) => void; confirm: (options: ConfirmOptions) => Promise<boolean> }
 
@@ -57,7 +57,12 @@ export function OverlayProvider({ children }: { children: ReactNode }) {
       {children}
       {toast && (
         <div key={toast.key} role="status" className="animate-rise fixed bottom-[calc(92px+env(safe-area-inset-bottom))] left-1/2 z-60 flex max-w-[calc(100vw-32px)] -translate-x-1/2 items-center gap-3 rounded-full border border-white/10 bg-[#141925]/95 py-2 pr-2 pl-5 font-semibold text-white shadow-[0_16px_40px_-12px_rgba(0,0,0,0.6)] backdrop-blur-md">
-          <span>{toast.message}</span>
+          {toast.options.success && (
+            <span aria-hidden="true" className="animate-pop -ml-2.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#3de0a0] text-[#03140e]">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round"><path className="animate-draw" d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+            </span>
+          )}
+          <span className="whitespace-nowrap">{toast.message}</span>
           {toast.options.actionLabel && (
             <button type="button" className="min-h-9 rounded-full bg-white/10 px-3.5 font-bold text-[#6af5be]" onClick={() => { setToast(null); toast.options.onAction?.(); }}>{toast.options.actionLabel}</button>
           )}

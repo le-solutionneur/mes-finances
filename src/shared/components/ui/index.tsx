@@ -1,6 +1,8 @@
 // Presentational building blocks: no business logic, only props.
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { useRef, useState, type ButtonHTMLAttributes, type PointerEvent, type ReactNode } from 'react';
 import { formatMoney } from '@/shared/lib/money';
+import { MASK } from '@/shared/lib/privacy';
+import { useHiddenAmounts, useMoneyFormat } from '@/shared/hooks/usePrivacy';
 import { IconDelete } from './icons';
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
@@ -39,7 +41,8 @@ export function SectionTitle({ children, action }: { children: ReactNode; action
 }
 
 export function Money({ value, signed, colored, className }: { value: number; signed?: boolean; colored?: boolean; className?: string }) {
-  const text = signed && value > 0 ? `+${formatMoney(value)}` : formatMoney(value);
+  const { hidden, money } = useMoneyFormat();
+  const text = signed && value > 0 && !hidden ? `+${money(value)}` : money(value);
   return <span className={cx('tabular whitespace-nowrap', colored && value < 0 && 'text-expense', colored && value > 0 && 'text-income', className)}>{text}</span>;
 }
 
@@ -94,11 +97,18 @@ export function Banner({ children, tone = 'info', icon }: { children: ReactNode;
   );
 }
 
+// Empty screens: the emoji sits on a small stack of cards (the app's black card behind).
 export function EmptyState({ emoji, children, action }: { emoji: string; children: ReactNode; action?: ReactNode }) {
   return (
     <div className="px-3 py-7 text-center text-muted">
-      <span aria-hidden="true" className="mx-auto mb-3 grid h-16 w-16 place-items-center rounded-[22px] bg-surface-2 text-3xl">{emoji}</span>
-      <div>{children}</div>
+      <div aria-hidden="true" className="relative mx-auto mb-4 h-[104px] w-[150px]">
+        <span className="absolute top-5 left-1 h-[66px] w-[100px] -rotate-[10deg] rounded-[18px] border border-line bg-surface-2" />
+        <span className="absolute top-2 right-1 h-[66px] w-[100px] rotate-[9deg] overflow-hidden rounded-[18px]"><span className="hero-card block h-full w-full rounded-[18px]" /></span>
+        <span className="absolute top-1/2 left-1/2 grid h-[62px] w-[62px] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-[20px] border border-line bg-surface text-[30px] shadow-[0_12px_26px_-14px_rgba(10,13,21,0.55)]">{emoji}</span>
+        <span className="absolute top-0 left-[26px] h-2 w-2 rounded-full bg-primary opacity-70" />
+        <span className="absolute right-[18px] bottom-1 h-1.5 w-1.5 rounded-full bg-series-1 opacity-60" />
+      </div>
+      <div className="mx-auto max-w-[280px] font-semibold">{children}</div>
       {action && <div className="mt-3.5">{action}</div>}
     </div>
   );
@@ -117,7 +127,7 @@ export function ListRow({ emoji, title, sub, end, onClick, accent, dim }: {
     <>
       {emoji !== undefined && (
         <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-[15px] bg-surface-2 text-xl"
-          style={accent ? { boxShadow: `inset 0 -3px 0 ${accent}` } : undefined}>{emoji}</span>
+          style={accent ? { background: `color-mix(in srgb, ${accent} 22%, var(--surface-2))` } : undefined}>{emoji}</span>
       )}
       <span className="min-w-0 flex-1 text-left">
         <span className="block truncate font-bold tracking-tight">{title}</span>
@@ -155,11 +165,12 @@ export function Keypad({ onPress, onSubmit, submitLabel = 'Valider' }: { onPress
   );
 }
 
-// Big amount with a small currency, for heroes and the keypad display.
-export function BigAmount({ value, className, suffix = 'FCFA' }: { value: number; className?: string; suffix?: string }) {
+// Big amount with a small currency, for heroes and the keypad display (`reveal`: never masked, e.g. while typing).
+export function BigAmount({ value, className, suffix = 'FCFA', reveal }: { value: number; className?: string; suffix?: string; reveal?: boolean }) {
+  const [hidden] = useHiddenAmounts();
   return (
     <span className={cx('tabular font-display font-bold tracking-[-0.03em] whitespace-nowrap', className)}>
-      {formatMoney(value).replace(/\s*FCFA$/u, '')}<span className="ml-1.5 text-[0.4em] font-semibold tracking-normal opacity-60">{suffix}</span>
+      {hidden && !reveal ? MASK : formatMoney(value).replace(/\s*FCFA$/u, '')}<span className="ml-1.5 text-[0.4em] font-semibold tracking-normal opacity-60">{suffix}</span>
     </span>
   );
 }
@@ -167,7 +178,61 @@ export function BigAmount({ value, className, suffix = 'FCFA' }: { value: number
 export function AmountDisplay({ amount, suffix = 'FCFA' }: { amount: string; suffix?: string }) {
   return (
     <div aria-live="polite" className={cx('py-1 text-center text-[46px] leading-none', !amount && 'text-muted')}>
-      <BigAmount value={Number(amount || 0)} suffix={suffix} />
+      <BigAmount reveal value={Number(amount || 0)} suffix={suffix} />
+    </div>
+  );
+}
+
+export interface SwipeAction { label: string; icon: ReactNode; tone: 'neutral' | 'danger'; onAction: () => void }
+
+// A row that slides left to show actions (iPhone style). Vertical scrolling is left to the page;
+// a tap on an open row closes it instead of opening the row.
+export function SwipeRow({ actions, children }: { actions: SwipeAction[]; children: ReactNode }) {
+  const width = actions.length * 78;
+  const [x, setX] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const drag = useRef<{ x: number; y: number; base: number; locked: boolean | null } | null>(null);
+  const moved = useRef(false);
+  const down = (e: PointerEvent) => { drag.current = { x: e.clientX, y: e.clientY, base: x, locked: null }; moved.current = false; };
+  const move = (e: PointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = e.clientX - d.x;
+    const dy = e.clientY - d.y;
+    if (d.locked === null) {
+      if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) { d.locked = true; setDragging(true); (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); }
+      else if (Math.abs(dy) > 8) d.locked = false;
+    }
+    if (d.locked) { moved.current = true; setX(Math.max(-width - 24, Math.min(0, d.base + dx))); }
+  };
+  const up = () => {
+    const d = drag.current;
+    drag.current = null;
+    setDragging(false);
+    if (d?.locked) setX((v) => (v < -width / 2 ? -width : 0));
+  };
+  return (
+    <div className="relative overflow-hidden border-b border-line last:border-b-0">
+      <div className="absolute inset-y-0 right-0 flex" style={{ width }} aria-hidden={x === 0}>
+        {actions.map((a) => (
+          <button key={a.label} type="button" tabIndex={x === 0 ? -1 : 0} onClick={() => { setX(0); a.onAction(); }}
+            className={cx('flex flex-1 flex-col items-center justify-center gap-1 text-[12px] font-bold', a.tone === 'danger' ? 'bg-[#d23a52] text-white' : 'bg-ink text-bg')}>
+            {a.icon}{a.label}
+          </button>
+        ))}
+      </div>
+      <div className={cx('relative bg-surface [touch-action:pan-y] [&>*]:border-b-0', !dragging && 'transition-transform duration-200 ease-out')}
+        style={{ transform: `translateX(${x}px)` }}
+        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+        onClickCapture={(e) => {
+          if (!moved.current && x === 0) return;
+          e.stopPropagation();
+          e.preventDefault();
+          if (!moved.current) setX(0);
+          moved.current = false;
+        }}>
+        {children}
+      </div>
     </div>
   );
 }

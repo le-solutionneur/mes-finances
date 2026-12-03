@@ -42,6 +42,18 @@ export const updateTransaction: Command<{ id: string; patch: TxInput }, Transact
   return { puts: [{ store: 'transactions', rec: tx }], deletes: [], result: tx };
 };
 
+// An operation and the one linked to it (a transfer and its fee), as they are before a deletion.
+export function withLinked(data: FinanceData, id: string): Transaction[] {
+  const tx = find(data.transactions, id);
+  const linked = tx.linkedId ? data.transactions.find((t) => t.id === tx.linkedId) : undefined;
+  return linked ? [tx, linked] : [tx];
+}
+
+// Undo of a deletion: writes the operations back exactly as they were.
+export const restoreTransactions: Command<{ txs: Transaction[] }> = (_data, _env, { txs }) => ({
+  puts: txs.map((rec) => ({ store: 'transactions' as const, rec })), deletes: [],
+});
+
 export const deleteTransaction: Command<{ id: string }> = (data, _env, { id }) => {
   const tx = find(data.transactions, id);
   const change = newChange();

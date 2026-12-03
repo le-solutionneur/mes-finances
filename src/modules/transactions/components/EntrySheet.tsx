@@ -18,8 +18,8 @@ export function EntrySheet({ data, options, onClose }: { data: FinanceData; opti
     const tx = await e.save();
     if (!tx) return false;
     onClose();
-    if (editing) toast('Opération modifiée.');
-    else toast('Enregistré.', { actionLabel: 'Annuler', onAction: () => { e.undo(tx.id); } });
+    if (editing) toast('Opération modifiée.', { success: true });
+    else toast('Enregistré.', { success: true, actionLabel: 'Annuler', onAction: () => { e.undo(tx.id); } });
     return true;
   });
 

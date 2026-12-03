@@ -64,3 +64,19 @@ export function ColorPicker({ colors, value, onChange }: { colors: string[]; val
     </div>
   );
 }
+
+// A filter shown as a pill; the native picker opens on tap (iPhone wheel). Inverted when a value is chosen.
+export function FilterPill({ label, value = '', options, onChange }: { label: string; value?: string; options: { value: string; label: string }[]; onChange: (v: string) => void }) {
+  const current = options.find((o) => o.value === value) ?? options[0];
+  const active = value !== '';
+  return (
+    <label className={cx('press relative inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full border pr-3 pl-4 text-[14px] font-bold transition-colors',
+      active ? 'border-ink bg-ink text-bg' : 'border-line bg-surface text-ink')}>
+      <span className="max-w-[160px] truncate">{current?.label ?? label}</span>
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" className="opacity-60"><path d="m7 10 5 5 5-5" /></svg>
+      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className="absolute inset-0 cursor-pointer opacity-0">
+        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </label>
+  );
+}

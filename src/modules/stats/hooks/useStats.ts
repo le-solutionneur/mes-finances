@@ -28,11 +28,11 @@ export function useStats() {
       months,
       byCategory: expenseByCategory(data.transactions, ym).map((x) => {
         const c = cats.get(x.categoryId);
-        return { label: c ? `${c.emoji} ${c.name}` : '—', value: x.amount, share: x.share, note: trend(x.amount, categoryAverage(data.transactions, x.categoryId, ym)) };
+        return { label: c ? `${c.emoji} ${c.name}` : '—', emoji: c?.emoji, name: c?.name ?? '—', color: c?.color, value: x.amount, share: x.share, note: trend(x.amount, categoryAverage(data.transactions, x.categoryId, ym)) };
       }),
       flows: series.some((m) => m.income || m.expense) ? series.map((m) => ({ label: short(m.ym), title: formatMonthFr(m.ym), a: m.income, b: m.expense })) : null,
       balance: balanceSeries(data.accounts, data.transactions, ym, today, months).map((b) => ({ label: short(b.ym), title: pointTitle(b.ym), value: b.balance })),
     };
   }, [data, ym, today, current]);
-  return { ym, setYm, ...view };
+  return { ym, setYm, spent: view.byCategory.reduce((t, c) => t + c.value, 0), ...view };
 }

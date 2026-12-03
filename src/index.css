@@ -129,6 +129,12 @@
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes slide-up { from { transform: translateY(32px); opacity: 0.6; } to { transform: none; opacity: 1; } }
 @keyframes rise { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+@keyframes pop { 0% { transform: scale(0.4); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes spark { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@utility animate-pop { animation: pop 0.38s cubic-bezier(0.2, 0.9, 0.25, 1.2) both; }
+@utility animate-draw { stroke-dasharray: 24; animation: draw 0.4s 0.18s ease-out both; }
+@utility animate-spark { stroke-dasharray: 1; animation: spark 0.9s 0.15s cubic-bezier(0.3, 0.8, 0.3, 1) both; }
 @utility animate-fade-in { animation: fade-in 0.18s ease; }
 @utility animate-slide-up { animation: slide-up 0.26s cubic-bezier(0.2, 0.9, 0.25, 1); }
 @utility animate-rise { animation: rise 0.35s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
